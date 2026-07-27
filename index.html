@@ -157,7 +157,7 @@ body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;backgr
     <h3>👁️ 视光运营工作台</h3>
     <p style="color:var(--sub);font-size:13px;margin-bottom:20px">请输入您的英文名登录</p>
     <div class="form-row">
-      <input id="loginName" placeholder="例如：jiesen、wife" style="text-align:center;font-size:16px;padding:12px">
+      <input id="loginName" placeholder="" style="text-align:center;font-size:16px;padding:12px">
     </div>
     <button class="btn btn-p" onclick="doLogin()" style="width:100%;padding:12px;font-size:15px;margin-top:10px">登 录</button>
   </div>
@@ -286,7 +286,7 @@ var dismissedTopics=loadData('dismissed',[]);
 var topicFilter={cat:'',type:'',audience:'',search:''};
 var libFilter={status:'',cat:'',search:''};
 var currentEditId=null;
-var apiConfig={apiBaseUrl:'',apiKey:'',modelName:''};
+var apiConfig=loadData('apiConfig',{apiBaseUrl:'https://api.deepseek.com/v1',apiKey:'sk-e87fa1ad752542a3bbd784d973f5447e',modelName:'deepseek-chat'});
 var candidates=loadData('candidates',[]);
 
 // ─── 用户系统 ───
@@ -295,6 +295,10 @@ function isAdmin(){return ADMINS.indexOf(currentUser)>=0;}
 function getUsers(){try{return JSON.parse(localStorage.getItem('xhs_users')||'["jiesen","wife"]');}catch(e){return ['jiesen','wife'];}}
 function setUsers(u){localStorage.setItem('xhs_users',JSON.stringify(u));}
 function loadApiConfig(){
+  // Always load from localStorage first (admin saves here)
+  var saved=loadData('apiConfig',null);
+  if(saved&&saved.apiKey)apiConfig=saved;
+  // Then try GitHub (if token is available)
   var repo='jiesenmax-lang/xiaohongshu-workbench';
   var token='YOUR_GITHUB_TOKEN_HERE';
   fetch('https://api.github.com/repos/'+repo+'/contents/config.json',{
@@ -406,6 +410,8 @@ function updateUserUI(){
   var h='<div class="login-avatar" onclick="switchUser()">'+initial+'</div>';
   h+='<span style="font-size:13px">'+esc(currentUser)+'</span>';
   if(isAdmin())h+='<span class="admin-badge">管理员</span>';
+  var adminNav=document.getElementById("adminNav");
+  if(adminNav)adminNav.style.display=isAdmin()?"flex":"none";
   var adminNav=document.getElementById("adminNav");
   if(adminNav)adminNav.style.display=isAdmin()?"flex":"none";
   h+='<button class="btn btn-s btn-sm" onclick="doLogout()" style="margin-left:auto">退出</button>';
