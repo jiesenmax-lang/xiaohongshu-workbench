@@ -88,12 +88,26 @@ body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;backgr
 .plan-item{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .plan-item:last-child{border-bottom:none}
 .empty-msg{color:var(--sub);font-size:13px;text-align:center;padding:24px}
+.login-avatar{width:40px;height:40px;border-radius:50%;background:var(--primary-light);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600;color:var(--primary-dark);cursor:pointer}
+.user-info{display:flex;align-items:center;gap:8px;padding:8px 20px;border-top:1px solid var(--line);margin-top:8px}
+.admin-badge{background:var(--accent);color:#fff;font-size:10px;padding:2px 6px;border-radius:4px;margin-left:4px}
+.version-tabs{display:flex;gap:4px;margin-bottom:12px;border-bottom:2px solid var(--line);padding-bottom:8px}
+.version-tab{padding:8px 16px;border-radius:8px 8px 0 0;cursor:pointer;font-size:13px;font-weight:500;color:var(--sub);background:var(--bg)}
+.version-tab.active{background:var(--primary);color:#fff}
+.version-tab.selected{background:var(--primary-dark);color:#fff}
+.version-tab.candidate{background:#FFF3E0;color:#E65100}
+.gen-method-toggle{display:flex;gap:8px;margin-bottom:12px}
+.gen-method-btn{flex:1;padding:10px;border:2px solid var(--line);border-radius:8px;text-align:center;cursor:pointer;font-size:13px;transition:.2s}
+.gen-method-btn.active{border-color:var(--primary);background:var(--primary-light);color:var(--primary-dark);font-weight:600}
+.admin-panel{padding:20px}
+.user-list-item{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 </style>
 </head>
 <body>
 <div class="layout">
   <nav class="sidebar" id="sidebar">
     <h2>👁️ 视光运营</h2>
+    <div id="userInfo" class="user-info"></div>
     <div class="nav-item active" data-page="today" onclick="go('today')">📋 今日计划</div>
     <div class="nav-item" data-page="topics" onclick="go('topics')">💡 每日选题</div>
     <div class="nav-item" data-page="create" onclick="go('create')">✍️ 一键创作</div>
@@ -102,6 +116,7 @@ body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;backgr
     <div class="nav-item" data-page="review" onclick="go('review')">📊 内容复盘</div>
     <div class="nav-item" data-page="memo" onclick="go('memo')">📝 素材备忘</div>
     <div class="nav-item" data-page="compliance" onclick="go('compliance')">🛡️ 合规检查</div>
+    <div class="nav-item" data-page="admin" onclick="go('admin')" id="adminNav" style="display:none">⚙️ 管理后台</div>
     <div class="export-row">
       <button class="btn btn-s btn-sm" onclick="exportData()" style="width:100%;justify-content:center">📤 导出数据</button>
       <button class="btn btn-s btn-sm" onclick="importData()" style="width:100%;justify-content:center">📥 导入数据</button>
@@ -117,6 +132,7 @@ body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;backgr
     <div class="page" id="page-review"></div>
     <div class="page" id="page-memo"></div>
     <div class="page" id="page-compliance"></div>
+    <div class="page" id="page-admin"></div>
   </div>
 </div>
 
@@ -135,6 +151,16 @@ body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;backgr
 <div id="toast"></div>
 <div class="modal-mask" id="modalMask" onclick="if(event.target===this)closeModal()">
   <div class="modal" id="modalContent"></div>
+</div>
+<div class="modal-mask" id="loginModal" style="display:flex">
+  <div class="modal" style="max-width:400px;text-align:center">
+    <h3>👁️ 视光运营工作台</h3>
+    <p style="color:var(--sub);font-size:13px;margin-bottom:20px">请输入您的英文名登录</p>
+    <div class="form-row">
+      <input id="loginName" placeholder="例如：jiesen、wife" style="text-align:center;font-size:16px;padding:12px">
+    </div>
+    <button class="btn btn-p" onclick="doLogin()" style="width:100%;padding:12px;font-size:15px;margin-top:10px">登 录</button>
+  </div>
 </div>
 
 <script>
@@ -240,8 +266,10 @@ var RISK_WORDS = [
 var DISCLAIMER = '\n\n⚠️ 本文仅作视光知识分享和配镜信息参考，不能替代正规验光、医疗检查或专业面诊。如出现视力突然下降、眼痛、复视、闪光黑影等情况，请及时到正规医疗机构就诊。';
 
 // ─── 数据存储 ───
-function loadData(k,d){try{var v=localStorage.getItem('xhs_'+k);return v?JSON.parse(v):d;}catch(e){return d;}}
-function saveData(k,v){localStorage.setItem('xhs_'+k,JSON.stringify(v));}
+var currentUser=localStorage.getItem('xhs_currentUser')||'';
+function userKey(k){return 'xhs_'+(currentUser||'default')+'_'+k;}
+function loadData(k,d){try{var v=localStorage.getItem(userKey(k));return v?JSON.parse(v):d;}catch(e){return d;}}
+function saveData(k,v){localStorage.setItem(userKey(k),JSON.stringify(v));}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
 function today(){return new Date().toISOString().slice(0,10);}
 function fmtDate(ts){if(!ts)return'';var d=new Date(ts);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
@@ -258,11 +286,50 @@ var dismissedTopics=loadData('dismissed',[]);
 var topicFilter={cat:'',type:'',audience:'',search:''};
 var libFilter={status:'',cat:'',search:''};
 var currentEditId=null;
+var apiConfig={apiBaseUrl:'',apiKey:'',modelName:''};
+var candidates=loadData('candidates',[]);
+
+// ─── 用户系统 ───
+var ADMINS=['jiesen'];
+function isAdmin(){return ADMINS.indexOf(currentUser)>=0;}
+function getUsers(){try{return JSON.parse(localStorage.getItem('xhs_users')||'["jiesen","wife"]');}catch(e){return ['jiesen','wife'];}}
+function setUsers(u){localStorage.setItem('xhs_users',JSON.stringify(u));}
+function loadApiConfig(){
+  var repo='jiesenmax-lang/xiaohongshu-workbench';
+  var token='YOUR_GITHUB_TOKEN_HERE';
+  fetch('https://api.github.com/repos/'+repo+'/contents/config.json',{
+    headers:{'Authorization':'token '+token,'Accept':'application/vnd.github.v3+json'}
+  }).then(function(r){return r.json();}).then(function(data){
+    if(data.content){
+      var content=JSON.parse(atob(data.content));
+      apiConfig=content;
+      saveData('apiConfig',content);
+    }
+  }).catch(function(e){
+    console.log('Failed to load config:',e);
+    var saved=loadData('apiConfig',null);
+    if(saved)apiConfig=saved;
+  });
+}
+function saveApiConfigToGitHub(config){
+  var repo='jiesenmax-lang/xiaohongshu-workbench';
+  var token='YOUR_GITHUB_TOKEN_HERE';
+  return fetch('https://api.github.com/repos/'+repo+'/contents/config.json',{
+    headers:{'Authorization':'token '+token,'Accept':'application/vnd.github.v3+json'}
+  }).then(function(r){return r.json();}).then(function(data){
+    var sha=data.sha;
+    return fetch('https://api.github.com/repos/'+repo+'/contents/config.json',{
+      method:'PUT',
+      headers:{'Authorization':'token '+token,'Content-Type':'application/json','Accept':'application/vnd.github.v3+json'},
+      body:JSON.stringify({message:'Update config.json',content:btoa(JSON.stringify(config,null,2)),sha:sha})
+    });
+  });
+}
 
 function saveAll(){
   saveData('topics',topics);saveData('contents',contents);saveData('reviews',reviews);
   saveData('memos',memos);saveData('plans',plans);saveData('used',usedTopicIds);
-  saveData('dismissed',dismissedTopics);
+  saveData('dismissed',dismissedTopics);saveData('candidates',candidates);
 }
 
 // ─── 工具 ───
@@ -271,6 +338,98 @@ function $(id){return document.getElementById(id);}
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function copyText(txt){if(navigator.clipboard){navigator.clipboard.writeText(txt).then(function(){toast('已复制');},function(){fallbackCopy(txt);});}else fallbackCopy(txt);}
 function fallbackCopy(txt){var ta=document.createElement('textarea');ta.value=txt;ta.style.cssText='position:fixed;left:-9999px';document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);toast('已复制');}
+
+// ─── 登录系统 ───
+function checkLogin(){
+  currentUser=localStorage.getItem('xhs_currentUser');
+  if(!currentUser){
+    $('loginModal').style.display='flex';
+    return false;
+  }
+  $('loginModal').style.display='none';
+  updateUserUI();
+  loadApiConfig();
+  cleanupCandidates();
+  return true;
+}
+function doLogin(){
+  var name=document.getElementById('loginName').value.trim().toLowerCase();
+  if(!name){toast('请输入英文名');return;}
+  if(!/^[a-z]+$/.test(name)){toast('请输入纯英文小写字母');return;}
+  var users=getUsers();
+  if(users.indexOf(name)<0){
+    users.push(name);
+    setUsers(users);
+  }
+  localStorage.setItem('xhs_currentUser',name);
+  currentUser=name;
+  $('loginModal').style.display='none';
+  updateUserUI();
+  loadAllData();
+  loadApiConfig();
+  cleanupCandidates();
+  toast('欢迎，'+name+'！');
+  renderPage(currentPage);
+}
+function doLogout(){
+  localStorage.removeItem('xhs_currentUser');
+  currentUser='';
+  location.reload();
+}
+function switchUser(){
+  var h='<h3>切换用户</h3>';
+  var users=getUsers();
+  users.forEach(function(u){
+    var isActive=u===currentUser;
+    h+='<div class="user-list-item">';
+    h+='<span'+(isActive?' style="font-weight:600;color:var(--primary)"':'')+'>'+esc(u)+(isAdmin()&&ADMINS.indexOf(u)>=0?'<span class="admin-badge">管理员</span>':'')+(isActive?' (当前)':'')+'</span>';
+    if(!isActive)h+='<button class="btn btn-s btn-sm" onclick="switchToUser(\''+u+'\')">切换</button>';
+    h+='</div>';
+  });
+  h+='<div style="margin-top:12px"><button class="btn btn-s" onclick="closeModal()">关闭</button></div>';
+  openModal(h);
+}
+function switchToUser(u){
+  localStorage.setItem('xhs_currentUser',u);
+  currentUser=u;
+  closeModal();
+  loadAllData();
+  updateUserUI();
+  renderPage(currentPage);
+  toast('已切换到 '+u);
+}
+function updateUserUI(){
+  var userInfo=document.getElementById('userInfo');
+  if(!userInfo)return;
+  if(!currentUser){userInfo.innerHTML='';return;}
+  var initial=currentUser.charAt(0).toUpperCase();
+  var h='<div class="login-avatar" onclick="switchUser()">'+initial+'</div>';
+  h+='<span style="font-size:13px">'+esc(currentUser)+'</span>';
+  if(isAdmin())h+='<span class="admin-badge">管理员</span>';
+  var adminNav=document.getElementById("adminNav");
+  if(adminNav)adminNav.style.display=isAdmin()?"flex":"none";
+  h+='<button class="btn btn-s btn-sm" onclick="doLogout()" style="margin-left:auto">退出</button>';
+  userInfo.innerHTML=h;
+}
+function loadAllData(){
+  topics=loadData('topics',[]);
+  contents=loadData('contents',[]);
+  reviews=loadData('reviews',[]);
+  memos=loadData('memos',[]);
+  plans=loadData('plans',[]);
+  usedTopicIds=loadData('used',[]);
+  dismissedTopics=loadData('dismissed',[]);
+  candidates=loadData('candidates',[]);
+}
+
+function cleanupCandidates(){
+  var now=Date.now();
+  var fresh=candidates.filter(function(c){return now-c.createdAt<24*3600*1000;});
+  if(fresh.length<candidates.length){
+    candidates=fresh;
+    saveData('candidates',candidates);
+  }
+}
 
 // ─── 路由 ───
 function go(page){
@@ -283,7 +442,7 @@ function go(page){
   window.scrollTo(0,0);
 }
 function renderPage(p){
-  var fn={today:renderToday,topics:renderTopics,create:renderCreate,library:renderLibrary,plan:renderPlan,review:renderReview,memo:renderMemo,compliance:renderCompliance};
+  var fn={today:renderToday,topics:renderTopics,create:renderCreate,library:renderLibrary,plan:renderPlan,review:renderReview,memo:renderMemo,compliance:renderCompliance,admin:renderAdmin};
   if(fn[p])fn[p]();
 }
 
@@ -491,6 +650,14 @@ function renderCreate(){
   h+='<div class="form-row"><label>内容方向</label><select id="createCat">';
   CATS.forEach(function(c){h+='<option value="'+c+'">'+c+'</option>';});
   h+='</select></div>';
+  
+  // 生成方式选择
+  h+='<div class="form-row"><label>生成方式</label>';
+  h+='<div class="gen-method-toggle">';
+  h+='<div class="gen-method-btn active" id="methodTemplate" onclick="switchGenMethod(\'template\')">📝 模板生成</div>';
+  h+='<div class="gen-method-btn" id="methodAI" onclick="switchGenMethod(\'ai\')">🤖 AI 生成</div>';
+  h+='</div></div>';
+  
   h+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">';
   h+='<div class="form-row"><label>目标</label><select id="createGoal">';
   GOALS.forEach(function(g){h+='<option value="'+g+'">'+g+'</option>';});
@@ -509,11 +676,36 @@ function renderCreate(){
   h+='</select></div>';
   h+='</div>';
   h+='<div class="form-row"><label>补充要求（可选）</label><textarea id="createExtra" placeholder="例如：加入具体数据、用问答形式、加入个人经历…"></textarea></div>';
-  h+='<button class="btn btn-p" onclick="doGenerate()" style="width:100%;justify-content:center;padding:12px;font-size:15px">🚀 一键生成内容</button>';
+  h+='<button class="btn btn-p" id="generateBtn" onclick="doGenerate()" style="width:100%;justify-content:center;padding:12px;font-size:15px">🚀 一键生成内容</button>';
   h+='</div>';
 
   h+='<div id="genResult"></div>';
   el.innerHTML=h;
+  
+  // 初始化生成方式
+  window.genMethod='template';
+}
+
+function switchGenMethod(method){
+  window.genMethod=method;
+  document.getElementById('methodTemplate').classList.toggle('active',method==='template');
+  document.getElementById('methodAI').classList.toggle('active',method==='ai');
+  var btn=document.getElementById('generateBtn');
+  if(method==='ai'){
+    btn.textContent='🤖 AI 生成 3 个版本';
+    if(!apiConfig.apiKey){
+      btn.disabled=true;
+      btn.style.opacity='0.5';
+      toast('请先配置 API（管理员后台）');
+    }else{
+      btn.disabled=false;
+      btn.style.opacity='1';
+    }
+  }else{
+    btn.textContent='🚀 一键生成内容';
+    btn.disabled=false;
+    btn.style.opacity='1';
+  }
 }
 
 function doGenerate(){
@@ -524,18 +716,209 @@ function doGenerate(){
   var format=document.getElementById('createFormat').value;
   var tone=document.getElementById('createTone').value;
   var length=document.getElementById('createLen').value;
+  var extra=document.getElementById('createExtra').value.trim();
 
   if(!title){toast('请输入选题标题');return;}
 
-  var topic={title:title,cat:cat,format:format};
-  var result=generateContent(topic,{cat:cat,goal:goal,audience:audience,format:format,tone:tone,length:length});
+  if(window.genMethod==='ai'){
+    generateWithAI(title,cat,goal,audience,format,tone,length,extra);
+  }else{
+    var topic={title:title,cat:cat,format:format};
+    var result=generateContent(topic,{cat:cat,goal:goal,audience:audience,format:format,tone:tone,length:length});
+    contents.push(result);
+    if(usedTopicIds.indexOf(title)<0)usedTopicIds.push(title);
+    saveAll();
+    renderGenResult(result);
+    toast('✅ 内容已生成并保存到草稿');
+  }
+}
 
+function generateWithAI(title,cat,goal,audience,format,tone,length,extra){
+  var btn=document.getElementById('generateBtn');
+  btn.textContent='🔄 AI 生成中...';
+  btn.disabled=true;
+  
+  var systemPrompt='你是一位资深的视光专业小红书运营专家。你擅长将专业的眼科/视光知识转化为通俗易懂、有传播力的小红书内容。\n\n要求：\n1. 语言风格：专业但亲切，像朋友在聊天\n2. 格式：适合小红书阅读，段落短，用emoji分隔，重点加粗\n3. 合规：不夸大承诺，不制造焦虑，涉及医疗内容要加免责声明\n4. 结构：标题→开头痛点→核心知识→实用建议→互动引导\n5. 输出格式：JSON，包含 titleOptions(3个标题), coverCopy(3个封面文案), body(正文), interactionCopy(互动引导), hashtags(5-8个标签), carouselPages(6-8页轮播图内容，每页有title和content)';
+  
+  var userPrompt='请根据以下参数生成小红书内容：\n\n';
+  userPrompt+='选题标题：'+title+'\n';
+  userPrompt+='内容方向：'+cat+'\n';
+  userPrompt+='目标：'+goal+'\n';
+  userPrompt+='目标人群：'+audience+'\n';
+  userPrompt+='内容形式：'+format+'\n';
+  userPrompt+='语气风格：'+tone+'\n';
+  userPrompt+='篇幅：'+length+'\n';
+  if(extra)userPrompt+='补充要求：'+extra+'\n';
+  userPrompt+='\n请生成3个不同版本（版本A、版本B、版本C），每个版本有略微不同的角度或风格。';
+  userPrompt+='\n输出格式为JSON数组，每个元素包含：titleOptions(3个标题选项), coverCopy(3个封面文案), body(正文), interactionCopy(互动引导), hashtags(标签数组), carouselPages(轮播图数组，每个有title和content)';
+  
+  fetch(apiConfig.apiBaseUrl+'/chat/completions',{
+    method:'POST',
+    headers:{
+      'Content-Type':'application/json',
+      'Authorization':'Bearer '+apiConfig.apiKey
+    },
+    body:JSON.stringify({
+      model:apiConfig.modelName,
+      messages:[
+        {role:'system',content:systemPrompt},
+        {role:'user',content:userPrompt}
+      ],
+      temperature:0.8,
+      max_tokens:4000
+    })
+  }).then(function(r){return r.json();}).then(function(data){
+    var content=data.choices[0].message.content;
+    // 尝试解析JSON
+    var versions=parseAIVersions(content);
+    if(versions&&versions.length>=3){
+      showVersionSelection(versions.slice(0,3),title,cat,goal,audience,format,tone,length);
+    }else{
+      toast('AI 返回格式错误，请重试');
+      btn.textContent='🤖 AI 生成 3 个版本';
+      btn.disabled=false;
+    }
+  }).catch(function(e){
+    toast('AI 生成失败：'+e.message);
+    btn.textContent='🤖 AI 生成 3 个版本';
+    btn.disabled=false;
+  });
+}
+
+function parseAIVersions(content){
+  try{
+    // 尝试直接解析
+    var data=JSON.parse(content);
+    if(Array.isArray(data))return data;
+    // 如果是对象，尝试提取数组
+    if(data.versions)return data.versions;
+    if(data.content)return JSON.parse(data.content);
+  }catch(e){}
+  
+  // 尝试从文本中提取JSON
+  var jsonMatch=content.match(/\[[\s\S]*\]/);
+  if(jsonMatch){
+    try{return JSON.parse(jsonMatch[0]);}catch(e){}
+  }
+  
+  // 尝试提取多个JSON对象
+  var matches=content.match(/\{[\s\S]*?\}/g);
+  if(matches&&matches.length>=3){
+    try{
+      return matches.slice(0,3).map(function(m){return JSON.parse(m);});
+    }catch(e){}
+  }
+  
+  return null;
+}
+
+function showVersionSelection(versions,title,cat,goal,audience,format,tone,length){
+  var el=document.getElementById('genResult');
+  var h='<div class="card" style="margin-top:14px"><h3>🎯 选择版本</h3>';
+  h+='<p style="font-size:13px;color:var(--sub);margin-bottom:12px">AI 生成了 3 个版本，请选择一个作为正式内容：</p>';
+  
+  // 版本标签
+  h+='<div class="version-tabs">';
+  ['A','B','C'].forEach(function(v,i){
+    h+='<div class="version-tab'+(i===0?' active':'')+'" onclick="showVersion('+i+')">版本'+v+'</div>';
+  });
+  h+='</div>';
+  
+  // 版本内容
+  versions.forEach(function(v,i){
+    h+='<div class="version-content" id="version-'+i+'" style="'+(i>0?'display:none':'')+'">';
+    h+='<div class="gen-section"><h4>📌 标题备选</h4>';
+    (v.titleOptions||[]).forEach(function(t,j){
+      h+='<div style="padding:6px 0;border-bottom:1px solid var(--line);cursor:pointer" onclick="copyText(\''+esc(t).replace(/'/g,"\\'")+'\')">'+(j+1)+'. '+esc(t)+' <span style="color:var(--sub);font-size:11px">点击复制</span></div>';
+    });
+    h+='</div>';
+    
+    h+='<div class="gen-section"><h4>📄 正文</h4><pre style="white-space:pre-wrap;font-size:13px;line-height:1.7">'+esc(v.body||'')+'</pre></div>';
+    
+    h+='<div class="gen-section"><h4>#️⃣ 标签</h4><div style="cursor:pointer" onclick="copyText(this.textContent)">'+esc((v.hashtags||[]).join(' '))+' <span style="color:var(--sub);font-size:11px">点击复制</span></div></div>';
+    
+    h+='<button class="btn btn-p" onclick="selectVersion('+i+')" style="width:100%;margin-top:12px">✅ 选择此版本</button>';
+    h+='</div>';
+  });
+  
+  h+='</div>';
+  el.innerHTML=h;
+  el.scrollIntoView({behavior:'smooth'});
+  
+  // 保存版本数据
+  window.aiVersions=versions;
+  window.aiParams={title:title,cat:cat,goal:goal,audience:audience,format:format,tone:tone,length:length};
+}
+
+function showVersion(index){
+  document.querySelectorAll('.version-content').forEach(function(el,i){
+    el.style.display=i===index?'block':'none';
+  });
+  document.querySelectorAll('.version-tab').forEach(function(el,i){
+    el.classList.toggle('active',i===index);
+  });
+}
+
+function selectVersion(index){
+  var versions=window.aiVersions;
+  var params=window.aiParams;
+  if(!versions||!versions[index])return;
+  
+  var selected=versions[index];
+  var result={
+    id:uid(),
+    topicId:null,
+    titleOptions:selected.titleOptions||[params.title],
+    mainTitle:selected.titleOptions?selected.titleOptions[0]:params.title,
+    coverCopy:selected.coverCopy||[],
+    body:selected.body||'',
+    interactionCopy:selected.interactionCopy||'',
+    hashtags:selected.hashtags||[],
+    carouselPages:selected.carouselPages||[],
+    category:params.cat,
+    audience:params.audience,
+    format:params.format,
+    goal:params.goal,
+    tone:params.tone,
+    length:params.length,
+    status:'草稿',
+    complianceResult:'pass',
+    complianceRisks:[],
+    createdAt:Date.now(),
+    updatedAt:Date.now(),
+    publishedAt:null,
+    version:index,
+    isAIGenerated:true
+  };
+  
+  // 合规检查
+  var fullText=result.mainTitle+'\n'+result.body+result.hashtags.join(' ');
+  var risks=checkCompliance(fullText);
+  result.complianceResult=risks.length===0?'pass':(risks.length>2?'danger':'warn');
+  result.complianceRisks=risks;
+  if(risks.length===0)result.body+=DISCLAIMER;
+  
   contents.push(result);
-  if(usedTopicIds.indexOf(title)<0)usedTopicIds.push(title);
+  if(usedTopicIds.indexOf(params.title)<0)usedTopicIds.push(params.title);
   saveAll();
-
+  
+  // 保存其他版本为候选
+  versions.forEach(function(v,i){
+    if(i!==index){
+      candidates.push({
+        id:uid(),
+        contentId:result.id,
+        version:i,
+        data:v,
+        params:params,
+        createdAt:Date.now()
+      });
+    }
+  });
+  saveData('candidates',candidates);
+  
   renderGenResult(result);
-  toast('✅ 内容已生成并保存到草稿');
+  toast('✅ 已选择版本 '+['A','B','C'][index]+'，其他版本已保存为候选（24小时内可切换）');
 }
 
 function generateContent(topic,opts){
@@ -744,7 +1127,6 @@ function renderGenResult(c){
   h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">';
   h+='<button class="btn btn-p" onclick="copyFullContent(\''+c.id+'\')">📋 复制全文</button>';
   h+='<button class="btn btn-s" onclick="copyText(\''+esc(c.mainTitle).replace(/'/g,"\\'")+'\')">📋 复制标题</button>';
-  h+='<div class="gen-section"><h4>📄 正文</h4><button class="btn btn-s btn-sm copy-btn" data-copy="body" onclick="copyBodyText(this)">📋 复制正文</button><pre id="genBody">'+esc(c.body)+'</pre></div>';
   h+='<button class="btn btn-o" onclick="editContent(\''+c.id+'\')">✏️ 编辑</button>';
   h+='<button class="btn btn-s" onclick="addToPlan(\''+c.id+'\')">📅 加入发布计划</button>';
   h+='<button class="btn btn-a" onclick="markPublished(\''+c.id+'\')">✅ 标记已发布</button>';
@@ -858,7 +1240,21 @@ function viewContent(cid){
   var h='<h3>'+esc(c.mainTitle||'(无标题)')+'</h3>';
   h+='<div style="margin-bottom:8px">'+(STATUS_ICONS[c.status]||'')+' '+c.status+' · '+esc(c.category||'')+' · '+fmtDate(c.createdAt);
   if(c.complianceResult)h+=' · 合规：'+(c.complianceResult==='pass'?'✅ 通过':c.complianceResult==='warn'?'⚠️ 有风险':'🔴 高风险');
+  if(c.isAIGenerated)h+=' · 🤖 AI生成';
   h+='</div>';
+
+  // 检查是否有候选版本
+  var contentCandidates=candidates.filter(function(cand){return cand.contentId===cid;});
+  if(contentCandidates.length>0){
+    h+='<div class="card" style="margin-bottom:12px"><h3>🔄 候选版本（24小时内可切换）</h3>';
+    h+='<div class="version-tabs">';
+    h+='<div class="version-tab selected">当前版本</div>';
+    contentCandidates.forEach(function(cand,i){
+      var remaining=24-Math.floor((Date.now()-cand.createdAt)/(3600*1000));
+      h+='<div class="version-tab candidate" onclick="previewCandidate(\''+cand.id+'\')">版本'+['A','B','C'][cand.version]+' ('+remaining+'h)</div>';
+    });
+    h+='</div></div>';
+  }
 
   h+='<div class="gen-section"><h4>📄 正文</h4><pre style="white-space:pre-wrap;font-size:13px;line-height:1.7">'+esc(c.body)+'</pre></div>';
   h+='<div class="gen-section"><h4>#️⃣ 标签</h4><div>'+esc((c.hashtags||[]).join(' '))+'</div></div>';
@@ -879,6 +1275,91 @@ function viewContent(cid){
   h+='</div></div>';
 
   openModal(h);
+}
+
+function previewCandidate(candidateId){
+  var candidate=candidates.find(function(c){return c.id===candidateId;});
+  if(!candidate)return;
+  
+  var h='<h3>版本'+['A','B','C'][candidate.version]+' 预览</h3>';
+  var remaining=24-Math.floor((Date.now()-candidate.createdAt)/(3600*1000));
+  h+='<div style="font-size:12px;color:var(--sub);margin-bottom:12px">⏱️ 剩余时间：'+remaining+'小时</div>';
+  
+  var v=candidate.data;
+  h+='<div class="gen-section"><h4>📌 标题备选</h4>';
+  (v.titleOptions||[]).forEach(function(t,i){
+    h+='<div style="padding:6px 0;border-bottom:1px solid var(--line);cursor:pointer" onclick="copyText(\''+esc(t).replace(/'/g,"\\'")+'\')">'+(i+1)+'. '+esc(t)+' <span style="color:var(--sub);font-size:11px">点击复制</span></div>';
+  });
+  h+='</div>';
+  
+  h+='<div class="gen-section"><h4>📄 正文</h4><pre style="white-space:pre-wrap;font-size:13px;line-height:1.7">'+esc(v.body||'')+'</pre></div>';
+  
+  h+='<div class="gen-section"><h4>#️⃣ 标签</h4><div style="cursor:pointer" onclick="copyText(this.textContent)">'+esc((v.hashtags||[]).join(' '))+' <span style="color:var(--sub);font-size:11px">点击复制</span></div></div>';
+  
+  h+='<button class="btn btn-p" onclick="switchToCandidate(\''+candidateId+'\')" style="width:100%;margin-top:12px">✅ 切换到此版本</button>';
+  h+='<button class="btn btn-s" onclick="closeModal()" style="width:100%;margin-top:8px">取消</button>';
+  
+  openModal(h);
+}
+
+function switchToCandidate(candidateId){
+  var candidate=candidates.find(function(c){return c.id===candidateId;});
+  if(!candidate)return;
+  
+  // 找到当前内容
+  var currentContent=contents.find(function(c){return c.id===candidate.contentId;});
+  if(!currentContent)return;
+  
+  // 保存当前版本为候选
+  candidates.push({
+    id:uid(),
+    contentId:currentContent.id,
+    version:currentContent.version||0,
+    data:{
+      titleOptions:currentContent.titleOptions,
+      coverCopy:currentContent.coverCopy,
+      body:currentContent.body,
+      interactionCopy:currentContent.interactionCopy,
+      hashtags:currentContent.hashtags,
+      carouselPages:currentContent.carouselPages
+    },
+    params:{
+      cat:currentContent.category,
+      goal:currentContent.goal,
+      audience:currentContent.audience,
+      format:currentContent.format,
+      tone:currentContent.tone,
+      length:currentContent.length
+    },
+    createdAt:Date.now()
+  });
+  
+  // 更新当前内容为新版本
+  var newData=candidate.data;
+  var newParams=candidate.params;
+  currentContent.mainTitle=newData.titleOptions?newData.titleOptions[0]:'';
+  currentContent.titleOptions=newData.titleOptions||[];
+  currentContent.coverCopy=newData.coverCopy||[];
+  currentContent.body=newData.body||'';
+  currentContent.interactionCopy=newData.interactionCopy||'';
+  currentContent.hashtags=newData.hashtags||[];
+  currentContent.carouselPages=newData.carouselPages||[];
+  currentContent.version=candidate.version;
+  currentContent.updatedAt=Date.now();
+  
+  // 合规检查
+  var fullText=currentContent.mainTitle+'\n'+currentContent.body+currentContent.hashtags.join(' ');
+  var risks=checkCompliance(fullText);
+  currentContent.complianceResult=risks.length===0?'pass':(risks.length>2?'danger':'warn');
+  currentContent.complianceRisks=risks;
+  
+  // 删除原候选
+  candidates=candidates.filter(function(c){return c.id!==candidateId;});
+  
+  saveAll();
+  closeModal();
+  toast('✅ 已切换到版本 '+['A','B','C'][candidate.version]);
+  renderPage(currentPage);
 }
 
 function changeStatus(cid,newStatus){
@@ -1324,6 +1805,92 @@ function runComplianceCheck(){
 }
 
 // ═══════════════════════════════════════════════════════
+// 管理后台
+// ═══════════════════════════════════════════════════════
+function renderAdmin(){
+  if(!isAdmin()){
+    $('page-admin').innerHTML='<div class="card"><h3>⛔ 无权限</h3><p>只有管理员可以访问此页面。</p></div>';
+    return;
+  }
+  var el=$('page-admin');
+  var h='<h2 style="margin-bottom:14px">⚙️ 管理后台</h2>';
+  
+  // 用户管理
+  h+='<div class="card"><h3>👥 用户管理</h3>';
+  var users=getUsers();
+  h+='<div style="display:flex;gap:8px;margin-bottom:12px">';
+  h+='<input id="newUserName" placeholder="输入新用户名（英文）" style="flex:1;padding:8px;border:1px solid var(--line);border-radius:8px">';
+  h+='<button class="btn btn-p" onclick="addUser()">添加用户</button>';
+  h+='</div>';
+  users.forEach(function(u){
+    h+='<div class="user-list-item">';
+    h+='<span>'+esc(u)+(ADMINS.indexOf(u)>=0?'<span class="admin-badge">管理员</span>':'')+'</span>';
+    if(u!==currentUser){
+      h+='<button class="btn btn-d btn-sm" onclick="deleteUser(\''+u+'\')">删除</button>';
+    }
+  });
+  h+='</div>';
+  
+  // 用户数据概览
+  h+='<div class="card"><h3>📊 用户数据概览</h3>';
+  users.forEach(function(u){
+    var saved=localStorage.getItem('xhs_'+u+'_contents');
+    var count=saved?JSON.parse(saved).length:0;
+    h+='<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px">';
+    h+='<span>'+esc(u)+'</span>';
+    h+='<span>'+count+' 条内容</span>';
+    h+='</div>';
+  });
+  h+='</div>';
+  
+  // API 配置
+  h+='<div class="card"><h3>🔧 API 配置</h3>';
+  h+='<div class="form-row"><label>API Base URL</label><input id="apiBaseUrl" value="'+esc(apiConfig.apiBaseUrl||'')+'" placeholder="https://api.openai.com/v1"></div>';
+  h+='<div class="form-row"><label>API Key</label><input id="apiKey" type="password" value="'+esc(apiConfig.apiKey||'')+'" placeholder="sk-xxx"></div>';
+  h+='<div class="form-row"><label>Model 名称</label><input id="apiModel" value="'+esc(apiConfig.modelName||'')+'" placeholder="gpt-4o"></div>';
+  h+='<button class="btn btn-p" onclick="saveApiConfig()" style="width:100%">💾 保存配置到 GitHub</button>';
+  h+='<div style="font-size:11px;color:var(--sub);margin-top:8px">配置将保存到 GitHub 仓库的 config.json，所有用户共享。</div>';
+  h+='</div>';
+  
+  el.innerHTML=h;
+}
+function addUser(){
+  var name=document.getElementById('newUserName').value.trim().toLowerCase();
+  if(!name){toast('请输入用户名');return;}
+  if(!/^[a-z]+$/.test(name)){toast('请输入纯英文小写字母');return;}
+  var users=getUsers();
+  if(users.indexOf(name)>=0){toast('用户已存在');return;}
+  users.push(name);
+  setUsers(users);
+  toast('用户 '+name+' 已添加');
+  renderAdmin();
+}
+function deleteUser(name){
+  if(!confirm('确定删除用户 '+name+'？'))return;
+  var users=getUsers();
+  users=users.filter(function(u){return u!==name;});
+  setUsers(users);
+  toast('用户 '+name+' 已删除');
+  renderAdmin();
+}
+function saveApiConfig(){
+  var config={
+    apiBaseUrl:document.getElementById('apiBaseUrl').value.trim(),
+    apiKey:document.getElementById('apiKey').value.trim(),
+    modelName:document.getElementById('apiModel').value.trim(),
+    allowedUsers:getUsers(),
+    admins:ADMINS
+  };
+  saveApiConfigToGitHub(config).then(function(){
+    apiConfig=config;
+    saveData('apiConfig',config);
+    toast('API 配置已保存到 GitHub');
+  }).catch(function(e){
+    toast('保存失败：'+e.message);
+  });
+}
+
+// ═══════════════════════════════════════════════════════
 // 弹窗
 // ═══════════════════════════════════════════════════════
 function openModal(html){$('modalContent').innerHTML=html;$('modalMask').classList.add('open');}
@@ -1363,12 +1930,15 @@ function importData(){
 }
 function clearData(){
   if(!confirm('确定清空所有数据？此操作不可恢复！'))return;
-  topics=[];contents=[];reviews=[];memos=[];plans=[];usedTopicIds=[];dismissedTopics=[];
+  topics=[];contents=[];reviews=[];memos=[];plans=[];usedTopicIds=[];dismissedTopics=[];candidates=[];
   saveAll();toast('数据已清空');renderPage(currentPage);
 }
 
 // ─── 初始化 ───
-renderPage('today');
+if(checkLogin()){
+  renderPage('today');
+  if(isAdmin())document.getElementById('adminNav').style.display='flex';
+}
 </script>
 </body>
 </html>
