@@ -1,0 +1,1374 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>视光小红书运营工作台</title>
+<style>
+:root{--primary:#4CAF50;--primary-dark:#388E3C;--primary-light:#C8E6C9;--bg:#f5f7f0;--card:#fff;--ink:#1a1a1a;--sub:#888;--line:#e8e8e8;--accent:#FF9800;--red:#E53935;--shadow:0 2px 8px rgba(0,0,0,.06);--radius:12px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);min-height:100vh}
+.layout{display:flex;min-height:100vh}
+.sidebar{width:200px;background:#fff;border-right:1px solid var(--line);padding:20px 0;position:fixed;top:0;left:0;bottom:0;z-index:10;overflow-y:auto}
+.sidebar h2{font-size:15px;padding:0 20px 16px;color:var(--primary-dark);border-bottom:1px solid var(--line);margin-bottom:8px}
+.sidebar .export-row{padding:8px 20px;border-top:1px solid var(--line);margin-top:8px;display:flex;flex-direction:column;gap:6px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:11px 20px;font-size:14px;cursor:pointer;color:#555;transition:.15s;border-left:3px solid transparent}
+.nav-item:hover{background:var(--primary-light);color:var(--ink)}
+.nav-item.active{background:var(--primary-light);color:var(--primary-dark);font-weight:600;border-left-color:var(--primary)}
+.main{flex:1;margin-left:200px;padding:20px 24px 80px}
+.page{display:none}.page.active{display:block}
+.bottom-nav{display:none;position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);z-index:20;padding:4px 0 env(safe-area-inset-bottom)}
+.bn-list{display:flex;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.bn-item{flex:0 0 14.28%;display:flex;flex-direction:column;align-items:center;padding:6px 2px;font-size:10px;color:#999;cursor:pointer;min-width:0}
+.bn-item .ico{font-size:20px;margin-bottom:2px}
+.bn-item.active{color:var(--primary)}
+.card{background:var(--card);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);margin-bottom:14px}
+.card h3{font-size:15px;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.btn{display:inline-flex;align-items:center;gap:5px;padding:8px 16px;border-radius:8px;border:none;font-size:13px;cursor:pointer;transition:.15s}
+.btn-p{background:var(--primary);color:#fff}.btn-p:hover{background:var(--primary-dark)}
+.btn-s{background:var(--bg);color:var(--ink);border:1px solid var(--line)}.btn-s:hover{background:#eee}
+.btn-o{background:transparent;color:var(--primary);border:1px solid var(--primary)}.btn-o:hover{background:var(--primary-light)}
+.btn-d{background:var(--red);color:#fff}.btn-d:hover{opacity:.85}
+.btn-a{background:var(--accent);color:#fff}.btn-a:hover{opacity:.85}
+.btn-sm{padding:5px 10px;font-size:12px}
+.tag{display:inline-block;padding:3px 8px;border-radius:99px;font-size:11px;background:var(--primary-light);color:var(--primary-dark)}
+.tag.warn{background:#FFF3E0;color:#E65100}
+.tag.danger{background:#FFEBEE;color:var(--red)}
+.tag.muted{background:#f0f0f0;color:#999}
+.form-row{margin-bottom:12px}
+.form-row label{display:block;font-size:12px;color:var(--sub);margin-bottom:4px}
+.form-row input,.form-row select,.form-row textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:13px;font-family:inherit}
+.form-row textarea{min-height:80px;resize:vertical}
+.progress-bar{height:8px;background:#e0e0e0;border-radius:99px;overflow:hidden;margin:8px 0}
+.progress-bar .fill{height:100%;background:var(--primary);border-radius:99px;transition:width .3s}
+.topic-card{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px;cursor:pointer;transition:.15s}
+.topic-card:hover{border-color:var(--primary);box-shadow:0 2px 8px rgba(76,175,80,.12)}
+.topic-card .title{font-size:14px;font-weight:600;margin-bottom:4px}
+.topic-card .meta{font-size:12px;color:var(--sub);display:flex;gap:8px;flex-wrap:wrap}
+.topic-card .actions{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap}
+#toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#333;color:#fff;padding:10px 20px;border-radius:99px;font-size:13px;z-index:99;opacity:0;transition:.3s;pointer-events:none}
+#toast.show{opacity:.95}
+.modal-mask{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:50;display:none;align-items:center;justify-content:center;padding:16px}
+.modal-mask.open{display:flex}
+.modal{background:#fff;border-radius:14px;padding:20px;width:100%;max-width:560px;max-height:85vh;overflow-y:auto}
+.modal h3{margin-bottom:14px;font-size:16px}
+.data-table{width:100%;border-collapse:collapse;font-size:13px}
+.data-table th{text-align:left;padding:8px;border-bottom:2px solid var(--line);font-size:12px;color:var(--sub)}
+.data-table td{padding:8px;border-bottom:1px solid var(--line)}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:12px}
+.cal-grid .head{font-weight:600;color:var(--sub);padding:6px 0}
+.cal-grid .day{padding:8px 4px;border-radius:8px;cursor:pointer;min-height:60px;border:1px solid transparent}
+.cal-grid .day:hover{border-color:var(--primary)}
+.cal-grid .day.has-plan{background:var(--primary-light);border-color:var(--primary)}
+.cal-grid .day.today{font-weight:700;border:2px solid var(--primary)}
+.search-bar{display:flex;gap:8px;margin-bottom:12px}
+.search-bar input{flex:1;padding:8px 12px;border:1px solid var(--line);border-radius:8px;font-size:13px}
+.compliance-result{padding:10px 14px;border-radius:8px;margin-top:8px;font-size:13px}
+.compliance-result.pass{background:#E8F5E9;color:#2E7D32}
+.compliance-result.warn{background:#FFF3E0;color:#E65100}
+.compliance-result.danger{background:#FFEBEE;color:var(--red)}
+@media(max-width:768px){
+  .sidebar{display:none}
+  .main{margin-left:0;padding:14px 14px 80px}
+  .bottom-nav{display:block}
+  .bn-item{font-size:9px}
+  .bn-item .ico{font-size:18px}
+}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-thumb{background:#ccc;border-radius:99px}
+.gen-section{margin-bottom:14px;padding:12px;border:1px solid var(--line);border-radius:10px;position:relative}
+.gen-section h4{font-size:13px;color:var(--primary-dark);margin-bottom:6px}
+.gen-section .copy-btn{position:absolute;top:8px;right:8px}
+.gen-section pre{white-space:pre-wrap;font-size:13px;line-height:1.7}
+.carousel-page{border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:8px}
+.carousel-page .pg-num{font-size:11px;color:var(--sub);margin-bottom:4px}
+.filter-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.filter-row select{padding:6px 10px;border:1px solid var(--line);border-radius:8px;font-size:12px}
+.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center}
+.stats-grid .num{font-size:24px;font-weight:700}
+.plan-item{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.plan-item:last-child{border-bottom:none}
+.empty-msg{color:var(--sub);font-size:13px;text-align:center;padding:24px}
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav class="sidebar" id="sidebar">
+    <h2>👁️ 视光运营</h2>
+    <div class="nav-item active" data-page="today" onclick="go('today')">📋 今日计划</div>
+    <div class="nav-item" data-page="topics" onclick="go('topics')">💡 每日选题</div>
+    <div class="nav-item" data-page="create" onclick="go('create')">✍️ 一键创作</div>
+    <div class="nav-item" data-page="library" onclick="go('library')">📚 内容库</div>
+    <div class="nav-item" data-page="plan" onclick="go('plan')">📅 发布计划</div>
+    <div class="nav-item" data-page="review" onclick="go('review')">📊 内容复盘</div>
+    <div class="nav-item" data-page="memo" onclick="go('memo')">📝 素材备忘</div>
+    <div class="nav-item" data-page="compliance" onclick="go('compliance')">🛡️ 合规检查</div>
+    <div class="export-row">
+      <button class="btn btn-s btn-sm" onclick="exportData()" style="width:100%;justify-content:center">📤 导出数据</button>
+      <button class="btn btn-s btn-sm" onclick="importData()" style="width:100%;justify-content:center">📥 导入数据</button>
+      <button class="btn btn-d btn-sm" onclick="clearData()" style="width:100%;justify-content:center">🗑️ 清空数据</button>
+    </div>
+  </nav>
+  <div class="main">
+    <div class="page active" id="page-today"></div>
+    <div class="page" id="page-topics"></div>
+    <div class="page" id="page-create"></div>
+    <div class="page" id="page-library"></div>
+    <div class="page" id="page-plan"></div>
+    <div class="page" id="page-review"></div>
+    <div class="page" id="page-memo"></div>
+    <div class="page" id="page-compliance"></div>
+  </div>
+</div>
+
+<nav class="bottom-nav">
+  <div class="bn-list">
+    <div class="bn-item active" data-page="today" onclick="go('today')"><span class="ico">📋</span>今日</div>
+    <div class="bn-item" data-page="topics" onclick="go('topics')"><span class="ico">💡</span>选题</div>
+    <div class="bn-item" data-page="create" onclick="go('create')"><span class="ico">✍️</span>创作</div>
+    <div class="bn-item" data-page="library" onclick="go('library')"><span class="ico">📚</span>内容库</div>
+    <div class="bn-item" data-page="plan" onclick="go('plan')"><span class="ico">📅</span>计划</div>
+    <div class="bn-item" data-page="review" onclick="go('review')"><span class="ico">📊</span>复盘</div>
+    <div class="bn-item" data-page="memo" onclick="go('memo')"><span class="ico">📝</span>备忘</div>
+  </div>
+</nav>
+
+<div id="toast"></div>
+<div class="modal-mask" id="modalMask" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modalContent"></div>
+</div>
+
+<script>
+/* ══════════════════════════════════════════════════════
+   视光小红书内容运营工作台 - 完整实现
+   ══════════════════════════════════════════════════════ */
+
+// ─── 内置选题库（54个） ───
+var TOPIC_DB = [
+  // 验光单解读 40%
+  {title:'验光单上的R和L到底代表什么？',cat:'验光单解读',type:'解释型',audience:'普通成人',reason:'入门级知识，收藏率高',format:'单图文'},
+  {title:'验光单上的S、C、A分别是什么意思？',cat:'验光单解读',type:'解释型',audience:'普通成人',reason:'核心知识点，长尾流量',format:'轮播图'},
+  {title:'PD瞳距是什么？为什么配镜必须量？',cat:'验光单解读',type:'解释型',audience:'普通成人',reason:'实用知识，容易被收藏',format:'单图文'},
+  {title:'电脑验光单能不能直接拿去配眼镜？',cat:'验光单解读',type:'避坑型',audience:'普通成人',reason:'高频问题，评论互动高',format:'问答'},
+  {title:'散光轴位怎么理解？180和90有什么区别？',cat:'验光单解读',type:'解释型',audience:'普通成人',reason:'专业性强，建立信任',format:'轮播图'},
+  {title:'验光单上的球镜和柱镜到底怎么看？',cat:'验光单解读',type:'解释型',audience:'普通成人',reason:'基础但很多人不懂',format:'单图文'},
+  {title:'为什么两只眼睛的度数会不一样？',cat:'验光单解读',type:'解释型',audience:'普通成人',reason:'常见疑问，互动性强',format:'问答'},
+  {title:'验光单上有个"+"号是什么意思？',cat:'验光单解读',type:'解释型',audience:'普通成人',reason:'远视相关，知识盲区',format:'单图文'},
+  {title:'瞳高是什么？为什么渐进片必须量瞳高？',cat:'验光单解读',type:'解释型',audience:'普通成人',reason:'进阶知识，专业感强',format:'轮播图'},
+  {title:'验光单上的棱镜度是什么？需要配镜吗？',cat:'验光单解读',type:'解释型',audience:'普通成人',reason:'冷门但有需求',format:'单图文'},
+  {title:'旧眼镜的度数还能参考吗？',cat:'验光单解读',type:'避坑型',audience:'普通成人',reason:'实用建议，收藏高',format:'问答'},
+  {title:'验光单打印出来有日期限制吗？',cat:'验光单解读',type:'解释型',audience:'普通成人',reason:'实用信息',format:'单图文'},
+  {title:'同一张验光单，不同店配出来度数不一样？',cat:'验光单解读',type:'避坑型',audience:'普通成人',reason:'引发讨论，互动高',format:'问答'},
+  {title:'渐进多焦点验光单怎么看？',cat:'验光单解读',type:'解释型',audience:'普通成人',reason:'中老年群体需求大',format:'轮播图'},
+  {title:'电脑验光和人工验光的区别在哪里？',cat:'验光单解读',type:'解释型',audience:'普通成人',reason:'高频搜索词',format:'轮播图'},
+
+  // 镜片与镜框选择 25%
+  {title:'1.56、1.60、1.67、1.74镜片到底怎么选？',cat:'镜片与镜框选择',type:'收藏型',audience:'普通成人',reason:'刚需知识，长期流量',format:'轮播图'},
+  {title:'防蓝光镜片到底有没有用？',cat:'镜片与镜框选择',type:'避坑型',audience:'普通成人',reason:'争议话题，互动高',format:'问答'},
+  {title:'镜片折射率越高越好吗？',cat:'镜片与镜框选择',type:'避坑型',audience:'普通成人',reason:'常见误区，收藏率高',format:'单图文'},
+  {title:'镜片膜层怎么选？抗反射、防污、防蓝光',cat:'镜片与镜框选择',type:'收藏型',audience:'普通成人',reason:'实用清单',format:'轮播图'},
+  {title:'镜框尺寸怎么看？数字代表什么？',cat:'镜片与镜框选择',type:'解释型',audience:'普通成人',reason:'实用知识',format:'轮播图'},
+  {title:'高度数适合什么镜框？大框还是小框？',cat:'镜片与镜框选择',type:'避坑型',audience:'高度近视人群',reason:'精准人群，转化率高',format:'案例'},
+  {title:'纯钛、β钛、TR90镜框材质怎么选？',cat:'镜片与镜框选择',type:'收藏型',audience:'普通成人',reason:'购物决策参考',format:'轮播图'},
+  {title:'鼻托调节很重要？为什么眼镜老是往下滑？',cat:'镜片与镜框选择',type:'避坑型',audience:'普通成人',reason:'日常痛点',format:'单图文'},
+  {title:'镜片越薄越好？你可能多花了冤枉钱',cat:'镜片与镜框选择',type:'避坑型',audience:'普通成人',reason:'省钱话题，传播性强',format:'单图文'},
+  {title:'渐进镜片适合什么人？老花镜怎么选？',cat:'镜片与镜框选择',type:'解释型',audience:'普通成人',reason:'中老年刚需',format:'轮播图'},
+  {title:'偏光镜片和普通太阳镜有什么区别？',cat:'镜片与镜框选择',type:'解释型',audience:'普通成人',reason:'季节性热门话题',format:'单图文'},
+  {title:'镜框颜色怎么选？不同肤色适合什么颜色？',cat:'镜片与镜框选择',type:'收藏型',audience:'普通成人',reason:'时尚角度切入',format:'轮播图'},
+
+  // 配镜避坑与案例 20%
+  {title:'网上配眼镜前，验光单上这5项必须确认',cat:'配镜避坑',type:'避坑型',audience:'普通成人',reason:'实操指南，收藏率极高',format:'轮播图'},
+  {title:'新眼镜戴着头晕？可能是这3个原因',cat:'配镜避坑',type:'避坑型',audience:'普通成人',reason:'高频痛点，评论多',format:'案例'},
+  {title:'配镜参数误区：瞳距错了会怎样？',cat:'配镜避坑',type:'避坑型',audience:'普通成人',reason:'专业知识科普',format:'轮播图'},
+  {title:'网上配镜 vs 实体店配镜，到底选哪个？',cat:'配镜避坑',type:'互动型',audience:'普通成人',reason:'话题性讨论，互动高',format:'问答'},
+  {title:'换新眼镜为什么需要适应期？多久算正常？',cat:'配镜避坑',type:'解释型',audience:'普通成人',reason:'实用知识',format:'单图文'},
+  {title:'配眼镜度数配高了会怎样？',cat:'配镜避坑',type:'避坑型',audience:'普通成人',reason:'安全相关，关注度高',format:'案例'},
+  {title:'儿童第一次配镜要注意什么？家长必看',cat:'配镜避坑',type:'避坑型',audience:'家长',reason:'精准人群，转化率高',format:'轮播图'},
+  {title:'散光配镜常见错误，你中了几个？',cat:'配镜避坑',type:'避坑型',audience:'普通成人',reason:'互动型内容',format:'问答'},
+  {title:'眼镜框歪了自己能调吗？',cat:'配镜避坑',type:'解释型',audience:'普通成人',reason:'实用生活技巧',format:'单图文'},
+  {title:'配镜后复查发现度数又涨了？',cat:'配镜避坑',type:'案例型',audience:'普通成人',reason:'案例故事，情感共鸣',format:'案例'},
+  {title:'配镜前必做的5件事，少一件都可能踩坑',cat:'配镜避坑',type:'收藏型',audience:'普通成人',reason:'实用清单',format:'轮播图'},
+  {title:'眼镜店和医院验光有什么区别？该去哪？',cat:'配镜避坑',type:'互动型',audience:'普通成人',reason:'高频选择问题',format:'问答'},
+
+  // 儿童视光
+  {title:'孩子几岁应该第一次做视力检查？',cat:'配镜避坑',type:'解释型',audience:'家长',reason:'家长关心的话题',format:'单图文'},
+  {title:'儿童近视防控：OK镜、离焦镜、低浓度阿托品怎么选？',cat:'配镜避坑',type:'收藏型',audience:'家长',reason:'刚需科普',format:'轮播图'},
+  {title:'孩子配镜为什么要散瞳？不散瞳会怎样？',cat:'配镜避坑',type:'避坑型',audience:'家长',reason:'家长疑虑多',format:'问答'},
+  {title:'儿童镜框怎么选？不夹脸不滑落的秘诀',cat:'镜片与镜框选择',type:'收藏型',audience:'家长',reason:'实用指南',format:'轮播图'},
+  {title:'孩子近视度数涨得快？复查频率很重要',cat:'配镜避坑',type:'避坑型',audience:'家长',reason:'提醒型内容',format:'单图文'},
+
+  // 个人专业内容 10%
+  {title:'做了X年验光师，这3个错误最常见',cat:'个人内容',type:'案例型',audience:'普通成人',reason:'个人IP建立，信任感',format:'单图文'},
+  {title:'验光师的一天：日常工作是怎样的？',cat:'个人内容',type:'案例型',audience:'普通成人',reason:'幕后故事，增加真实感',format:'轮播图'},
+  {title:'客户最常问我的5个问题',cat:'个人内容',type:'互动型',audience:'普通成人',reason:'互动引导，评论高',format:'问答'},
+  {title:'为什么我建议你先验光再选眼镜？',cat:'个人内容',type:'解释型',audience:'普通成人',reason:'专业观点输出',format:'单图文'},
+  {title:'验光师也会犯的配镜误区',cat:'个人内容',type:'案例型',audience:'普通成人',reason:'自嘲式内容，传播性强',format:'单图文'},
+
+  // 服务与转化 5%
+  {title:'线上咨询服务说明：我能帮你什么？',cat:'服务转化',type:'收藏型',audience:'普通成人',reason:'转化入口',format:'单图文'},
+  {title:'常见用户问题整理：验光配镜Q&A',cat:'服务转化',type:'互动型',audience:'普通成人',reason:'内容聚合，长尾流量',format:'轮播图'},
+  {title:'配镜前的自检清单：你准备好了吗？',cat:'服务转化',type:'收藏型',audience:'普通成人',reason:'工具型内容，收藏高',format:'轮播图'},
+];
+
+// ─── 常量 ───
+var CATS = ['验光单解读','镜片与镜框选择','配镜避坑','个人内容','服务转化'];
+var TYPES = ['收藏型','互动型','避坑型','案例型','解释型'];
+var AUDIENCES = ['普通成人','学生','家长','高度近视人群','中老年人'];
+var FORMATS = ['单图文','轮播图','问答','案例'];
+var GOALS = ['收藏转发','评论互动','建立专业信任','引导咨询'];
+var TONES = ['专业通俗','亲切解释','避坑提醒','案例分享'];
+var LENGTHS = ['短篇','中篇','详细'];
+var STATUSES = ['灵感','待创作','草稿','待发布','已发布','待复盘','已复盘','已归档'];
+var STATUS_ICONS = {灵感:'💡',待创作:'📝',草稿:'📄',待发布:'📤',已发布:'✅',待复盘:'📊',已复盘:'📈',已归档:'📦'};
+
+var RISK_WORDS = [
+  {word:'治疗近视',alt:'视力健康管理相关知识'},
+  {word:'恢复视力',alt:'了解视力变化的原因'},
+  {word:'降低度数',alt:'了解度数变化的因素'},
+  {word:'保证不涨度数',alt:'不能承诺控制度数变化'},
+  {word:'根治',alt:'改善或管理'},
+  {word:'100%有效',alt:'在特定情况下有帮助'},
+  {word:'不用验光',alt:'建议先完成正规验光'},
+  {word:'一定不会头晕',alt:'大多数人能较快适应'},
+  {word:'最好的镜片',alt:'适合你的镜片'},
+  {word:'医生都推荐',alt:'专业人士常参考的选择'},
+  {word:'全网最低价',alt:'性价比不错的选择'},
+  {word:'治愈',alt:'改善或管理'},
+  {word:'彻底解决',alt:'有效改善'},
+  {word:'永不复发',alt:'降低复发风险'},
+];
+
+var DISCLAIMER = '\n\n⚠️ 本文仅作视光知识分享和配镜信息参考，不能替代正规验光、医疗检查或专业面诊。如出现视力突然下降、眼痛、复视、闪光黑影等情况，请及时到正规医疗机构就诊。';
+
+// ─── 数据存储 ───
+function loadData(k,d){try{var v=localStorage.getItem('xhs_'+k);return v?JSON.parse(v):d;}catch(e){return d;}}
+function saveData(k,v){localStorage.setItem('xhs_'+k,JSON.stringify(v));}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
+function today(){return new Date().toISOString().slice(0,10);}
+function fmtDate(ts){if(!ts)return'';var d=new Date(ts);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+
+// ─── 状态 ───
+var currentPage='today';
+var topics=loadData('topics',[]);
+var contents=loadData('contents',[]);
+var reviews=loadData('reviews',[]);
+var memos=loadData('memos',[]);
+var plans=loadData('plans',[]);
+var usedTopicIds=loadData('used',[]);
+var dismissedTopics=loadData('dismissed',[]);
+var topicFilter={cat:'',type:'',audience:'',search:''};
+var libFilter={status:'',cat:'',search:''};
+var currentEditId=null;
+
+function saveAll(){
+  saveData('topics',topics);saveData('contents',contents);saveData('reviews',reviews);
+  saveData('memos',memos);saveData('plans',plans);saveData('used',usedTopicIds);
+  saveData('dismissed',dismissedTopics);
+}
+
+// ─── 工具 ───
+function toast(msg){var t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(function(){t.classList.remove('show');},2200);}
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function copyText(txt){if(navigator.clipboard){navigator.clipboard.writeText(txt).then(function(){toast('已复制');},function(){fallbackCopy(txt);});}else fallbackCopy(txt);}
+function fallbackCopy(txt){var ta=document.createElement('textarea');ta.value=txt;ta.style.cssText='position:fixed;left:-9999px';document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);toast('已复制');}
+
+// ─── 路由 ───
+function go(page){
+  currentPage=page;
+  document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active');});
+  var el=document.getElementById('page-'+page);
+  if(el)el.classList.add('active');
+  document.querySelectorAll('.nav-item,.bn-item').forEach(function(n){n.classList.toggle('active',n.dataset.page===page);});
+  renderPage(page);
+  window.scrollTo(0,0);
+}
+function renderPage(p){
+  var fn={today:renderToday,topics:renderTopics,create:renderCreate,library:renderLibrary,plan:renderPlan,review:renderReview,memo:renderMemo,compliance:renderCompliance};
+  if(fn[p])fn[p]();
+}
+
+// ─── 合规检查 ───
+function checkCompliance(text){
+  var found=[];
+  RISK_WORDS.forEach(function(r){if(text.indexOf(r.word)>=0)found.push(r);});
+  return found;
+}
+function complianceBadge(risks){
+  if(!risks.length)return'<div class="compliance-result pass">✅ 合规检查通过</div>';
+  var h='<div class="compliance-result '+(risks.length>2?'danger':'warn')+'">';
+  h+=risks.length>2?'⚠️ 高风险，不建议直接发布':'⚠️ 发现'+risks.length+'处风险表达，建议修改';
+  h+='<ul style="margin:6px 0 0 16px;font-size:12px">';
+  risks.forEach(function(r){h+='<li>「'+esc(r.word)+'」→ 建议改为「'+esc(r.alt)+'」</li>';});
+  h+='</ul></div>';
+  return h;
+}
+
+// ═══════════════════════════════════════════════════════
+// 今日计划
+// ═══════════════════════════════════════════════════════
+function renderToday(){
+  var el=$('page-today');
+  var todayTopics=getTodayTopics();
+  var draftCount=contents.filter(function(c){return c.status==='草稿';}).length;
+  var pendingCount=contents.filter(function(c){return c.status==='待发布';}).length;
+  var reviewCount=contents.filter(function(c){return c.status==='待复盘';}).length;
+  var publishedToday=contents.filter(function(c){return c.publishedAt&&fmtDate(c.publishedAt)===today();}).length;
+  var totalContents=contents.length;
+
+  var progress=0;
+  var steps=[false,false,false,false];
+  if(todayTopics.length)progress+=25;steps[0]=true;
+  if(contents.some(function(c){return fmtDate(c.createdAt)===today();}))progress+=25;steps[1]=true;
+  if(publishedToday>0||plans.some(function(p){return p.date===today()&&p.status==='已发布';}))progress+=25;steps[2]=true;
+  if(reviews.some(function(r){return fmtDate(r.createdAt)===today();}))progress+=25;steps[3]=true;
+
+  var h='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px"><h2>📋 今日计划</h2><span style="font-size:13px;color:var(--sub)">'+new Date().toLocaleDateString('zh-CN',{year:'numeric',month:'long',day:'numeric',weekday:'long'})+'</span></div>';
+
+  h+='<div class="card"><h3>今日完成进度</h3>';
+  h+='<div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span>进度</span><span>'+progress+'%</span></div>';
+  h+='<div class="progress-bar"><div class="fill" style="width:'+progress+'%"></div></div>';
+  h+='<div style="display:flex;gap:12px;font-size:12px;color:var(--sub);margin-top:6px">';
+  h+='<span>'+(steps[0]?'✅':'⬜')+' 选题</span>';
+  h+='<span>'+(steps[1]?'✅':'⬜')+' 创作</span>';
+  h+='<span>'+(steps[2]?'✅':'⬜')+' 发布</span>';
+  h+='<span>'+(steps[3]?'✅':'⬜')+' 复盘</span>';
+  h+='</div></div>';
+
+  h+='<div class="card"><h3>📊 待处理概览</h3>';
+  h+='<div class="stats-grid">';
+  h+='<div><div class="num" style="color:var(--primary)">'+draftCount+'</div><div style="font-size:12px;color:var(--sub)">草稿</div></div>';
+  h+='<div><div class="num" style="color:var(--accent)">'+pendingCount+'</div><div style="font-size:12px;color:var(--sub)">待发布</div></div>';
+  h+='<div><div class="num" style="color:var(--red)">'+reviewCount+'</div><div style="font-size:12px;color:var(--sub)">待复盘</div></div>';
+  h+='</div></div>';
+
+  h+='<div class="card"><h3>💡 今日推荐选题</h3>';
+  if(todayTopics.length){
+    todayTopics.forEach(function(t){
+      h+='<div class="topic-card"><div class="title">'+esc(t.title)+'</div>';
+      h+='<div class="meta"><span class="tag">'+esc(t.cat)+'</span><span>'+esc(t.type)+'</span><span>面向'+esc(t.audience)+'</span></div>';
+      h+='<div style="font-size:12px;color:var(--sub);margin-top:4px">💡 '+esc(t.reason)+'</div>';
+      h+='<div class="actions">';
+      h+='<button class="btn btn-p btn-sm" onclick="startCreateFromTopic(\''+esc(t.title).replace(/'/g,"\\'")+'\',\''+esc(t.cat).replace(/'/g,"\\'")+'\')">✍️ 创作</button>';
+      h+='<button class="btn btn-s btn-sm" onclick="favTopic(\''+esc(t.title).replace(/'/g,"\\'")+'\')">⭐ 收藏</button>';
+      h+='<button class="btn btn-s btn-sm" onclick="copyText(\''+esc(t.title).replace(/'/g,"\\'")+'\')">📋 复制</button>';
+      h+='</div></div>';
+    });
+  }else{
+    h+='<p class="empty-msg">暂无推荐，去选题库看看？</p>';
+  }
+  h+='</div>';
+
+  h+='<div class="card"><h3>📅 本周内容方向建议</h3>';
+  h+='<div style="font-size:13px;line-height:1.8">';
+  h+='• 验光单解读 ×2篇（40%）<br>';
+  h+='• 镜片/镜框选择 ×1篇（25%）<br>';
+  h+='• 配镜避坑 ×1篇（20%）<br>';
+  h+='• 个人内容或问答 ×1篇（10%）<br>';
+  h+='• 服务转化 ×0.5篇（5%）';
+  h+='</div></div>';
+
+  var pendingReview=contents.filter(function(c){return c.status==='待复盘';}).slice(0,3);
+  if(pendingReview.length){
+    h+='<div class="card"><h3>📊 最近待复盘</h3>';
+    pendingReview.forEach(function(c){
+      h+='<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px">';
+      h+='<span>'+esc(c.mainTitle||'(无标题)')+'</span>';
+      h+='<button class="btn btn-o btn-sm" onclick="goReviewFor(\''+c.id+'\')">填写数据</button>';
+      h+='</div>';
+    });
+    h+='</div>';
+  }
+
+  h+='<div style="text-align:center;padding:12px"><button class="btn btn-p" onclick="go(\'create\')" style="padding:12px 32px;font-size:15px">✍️ 一键开始创作</button></div>';
+  el.innerHTML=h;
+}
+
+function getTodayTopics(){
+  var available=TOPIC_DB.filter(function(t){return usedTopicIds.indexOf(t.title)<0&&dismissedTopics.indexOf(t.title)<0;});
+  if(available.length<5)available=TOPIC_DB.filter(function(t){return dismissedTopics.indexOf(t.title)<0;});
+  if(!available.length)available=TOPIC_DB.slice();
+  var shuffled=available.sort(function(){return Math.random()-0.5;});
+  return shuffled.slice(0,5);
+}
+
+function favTopic(title){
+  var existing=topics.find(function(t){return t.title===title;});
+  if(!existing){
+    var tpl=TOPIC_DB.find(function(t){return t.title===title;});
+    topics.push({
+      id:uid(),title:title,cat:tpl?tpl.cat:'',type:tpl?tpl.type:'',audience:tpl?tpl.audience:'',
+      reason:tpl?tpl.reason:'',format:tpl?tpl.format:'',priority:'普通',status:'灵感',
+      source:'系统推荐',favorite:true,createdAt:Date.now(),usedAt:null
+    });
+  }else{
+    existing.favorite=!existing.favorite;
+  }
+  saveAll();toast('已收藏');
+}
+
+// ═══════════════════════════════════════════════════════
+// 每日选题推荐
+// ═══════════════════════════════════════════════════════
+function renderTopics(){
+  var el=$('page-topics');
+  var h='<h2 style="margin-bottom:14px">💡 每日选题推荐</h2>';
+
+  h+='<div class="card"><div class="filter-row">';
+  h+='<select onchange="topicFilter.cat=this.value;renderTopics()"><option value="">全部方向</option>';
+  CATS.forEach(function(c){h+='<option value="'+c+'"'+(topicFilter.cat===c?' selected':'')+'>'+c+'</option>';});
+  h+='</select>';
+  h+='<select onchange="topicFilter.type=this.value;renderTopics()"><option value="">全部类型</option>';
+  TYPES.forEach(function(t){h+='<option value="'+t+'"'+(topicFilter.type===t?' selected':'')+'>'+t+'</option>';});
+  h+='</select>';
+  h+='<select onchange="topicFilter.audience=this.value;renderTopics()"><option value="">全部人群</option>';
+  AUDIENCES.forEach(function(a){h+='<option value="'+a+'"'+(topicFilter.audience===a?' selected':'')+'>'+a+'</option>';});
+  h+='</select>';
+  h+='</div>';
+  h+='<div class="search-bar"><input placeholder="搜索选题…" oninput="topicFilter.search=this.value;renderTopics()" value="'+esc(topicFilter.search)+'">';
+  h+='<button class="btn btn-s" onclick="topicFilter={cat:\'\',type:\'\',audience:\'\',search:\'\'};renderTopics()">重置</button>';
+  h+='<button class="btn btn-p" onclick="renderTopics()">🔄 换一批</button></div></div>';
+
+  var filtered=TOPIC_DB.filter(function(t){
+    if(topicFilter.cat&&t.cat!==topicFilter.cat)return false;
+    if(topicFilter.type&&t.type!==topicFilter.type)return false;
+    if(topicFilter.audience&&t.audience!==topicFilter.audience)return false;
+    if(topicFilter.search&&t.title.indexOf(topicFilter.search)<0)return false;
+    return true;
+  });
+
+  var displayed=filtered.sort(function(){return Math.random()-0.5;}).slice(0,8);
+
+  displayed.forEach(function(t){
+    var isUsed=usedTopicIds.indexOf(t.title)>=0;
+    var isFav=topics.some(function(x){return x.title===t.title&&x.favorite;});
+    var isDismissed=dismissedTopics.indexOf(t.title)>=0;
+    h+='<div class="topic-card">';
+    h+='<div class="title">'+esc(t.title);
+    if(isUsed)h+=' <span class="tag muted" style="font-size:10px">已使用</span>';
+    h+='</div>';
+    h+='<div class="meta">';
+    h+='<span class="tag">'+esc(t.cat)+'</span>';
+    h+='<span class="tag'+(t.type==='避坑型'?' warn':'')+'">'+esc(t.type)+'</span>';
+    h+='<span>面向：'+esc(t.audience)+'</span>';
+    h+='<span>'+esc(t.format)+'</span>';
+    h+='</div>';
+    h+='<div style="font-size:12px;color:var(--sub);margin-top:4px">💡 '+esc(t.reason)+'</div>';
+    h+='<div class="actions">';
+    h+='<button class="btn btn-p btn-sm" onclick="startCreateFromTopic(\''+esc(t.title).replace(/'/g,"\\'")+'\',\''+esc(t.cat).replace(/'/g,"\\'")+'\')">✍️ 创作</button>';
+    h+='<button class="btn btn-s btn-sm" onclick="favTopic(\''+esc(t.title).replace(/'/g,"\\'")+'\')">'+(isFav?'💚 已收藏':'⭐ 收藏')+'</button>';
+    h+='<button class="btn btn-s btn-sm" onclick="copyText(\''+esc(t.title).replace(/'/g,"\\'")+'\')">📋 复制</button>';
+    h+='<button class="btn btn-s btn-sm" onclick="dismissTopic(\''+esc(t.title).replace(/'/g,"\\'")+'\')">👎 不感兴趣</button>';
+    h+='</div></div>';
+  });
+
+  el.innerHTML=h;
+}
+
+function dismissTopic(title){
+  if(dismissedTopics.indexOf(title)<0)dismissedTopics.push(title);
+  saveAll();toast('已标记不感兴趣');renderTopics();
+}
+
+function startCreateFromTopic(title,cat){
+  go('create');
+  setTimeout(function(){
+    var ti=document.getElementById('createTitle');
+    if(ti)ti.value=title;
+    var ci=document.getElementById('createCat');
+    if(ci){for(var i=0;i<ci.options.length;i++){if(ci.options[i].value===cat){ci.selectedIndex=i;break;}}}
+  },100);
+}
+
+// ═══════════════════════════════════════════════════════
+// 一键创作
+// ═══════════════════════════════════════════════════════
+function renderCreate(){
+  var el=$('page-create');
+  var h='<h2 style="margin-bottom:14px">✍️ 一键内容创作</h2>';
+
+  h+='<div class="card">';
+  h+='<div class="form-row"><label>选题标题</label><input id="createTitle" placeholder="输入选题标题或从选题库选择"></div>';
+  h+='<div class="form-row"><label>内容方向</label><select id="createCat">';
+  CATS.forEach(function(c){h+='<option value="'+c+'">'+c+'</option>';});
+  h+='</select></div>';
+  h+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">';
+  h+='<div class="form-row"><label>目标</label><select id="createGoal">';
+  GOALS.forEach(function(g){h+='<option value="'+g+'">'+g+'</option>';});
+  h+='</select></div>';
+  h+='<div class="form-row"><label>目标人群</label><select id="createAudience">';
+  AUDIENCES.forEach(function(a){h+='<option value="'+a+'">'+a+'</option>';});
+  h+='</select></div>';
+  h+='<div class="form-row"><label>内容形式</label><select id="createFormat">';
+  FORMATS.forEach(function(f){h+='<option value="'+f+'">'+f+'</option>';});
+  h+='</select></div>';
+  h+='<div class="form-row"><label>语气</label><select id="createTone">';
+  TONES.forEach(function(t){h+='<option value="'+t+'">'+t+'</option>';});
+  h+='</select></div>';
+  h+='<div class="form-row"><label>篇幅</label><select id="createLen">';
+  LENGTHS.forEach(function(l){h+='<option value="'+l+'">'+l+'</option>';});
+  h+='</select></div>';
+  h+='</div>';
+  h+='<div class="form-row"><label>补充要求（可选）</label><textarea id="createExtra" placeholder="例如：加入具体数据、用问答形式、加入个人经历…"></textarea></div>';
+  h+='<button class="btn btn-p" onclick="doGenerate()" style="width:100%;justify-content:center;padding:12px;font-size:15px">🚀 一键生成内容</button>';
+  h+='</div>';
+
+  h+='<div id="genResult"></div>';
+  el.innerHTML=h;
+}
+
+function doGenerate(){
+  var title=document.getElementById('createTitle').value.trim();
+  var cat=document.getElementById('createCat').value;
+  var goal=document.getElementById('createGoal').value;
+  var audience=document.getElementById('createAudience').value;
+  var format=document.getElementById('createFormat').value;
+  var tone=document.getElementById('createTone').value;
+  var length=document.getElementById('createLen').value;
+
+  if(!title){toast('请输入选题标题');return;}
+
+  var topic={title:title,cat:cat,format:format};
+  var result=generateContent(topic,{cat:cat,goal:goal,audience:audience,format:format,tone:tone,length:length});
+
+  contents.push(result);
+  if(usedTopicIds.indexOf(title)<0)usedTopicIds.push(title);
+  saveAll();
+
+  renderGenResult(result);
+  toast('✅ 内容已生成并保存到草稿');
+}
+
+function generateContent(topic,opts){
+  var cat=topic.cat||opts.cat||'验光单解读';
+  var tone=opts.tone||'专业通俗';
+  var len=opts.length||'中篇';
+  var goal=opts.goal||'收藏转发';
+  var audience=opts.audience||'普通成人';
+  var format=opts.format||topic.format||'单图文';
+
+  // 标题模板
+  var titleTpls=[
+    topic.title,
+    cat+'干货｜'+topic.title.replace(/？/,''),
+    (tone==='避坑提醒'?'避坑':'收藏')+'！'+topic.title.replace(/？/,'，建议先看这篇'),
+  ];
+  var mainTitle=titleTpls[0];
+
+  // 封面文案
+  var coverCopy=[
+    topic.title.replace(/？/,'？').slice(0,14),
+    '配镜前必看的'+cat.replace(/与/,'')+'知识',
+    audience+'必看｜'+topic.title.slice(0,12),
+  ];
+
+  // 正文模板
+  var body='';
+  if(tone==='专业通俗'){
+    body='👁️ '+topic.title+'\n\n';
+    body+='你是不是也遇到过这种情况？\n';
+    body+='今天来聊一个大家经常忽略但很重要的知识点👇\n\n';
+    body+='---\n\n';
+    body+='📌 核心知识\n';
+    body+='关于"'+topic.title.replace(/？/,'')+'"，这里给大家讲清楚：\n\n';
+    body+='1️⃣ 基础概念\n';
+    body+='先了解基本定义，这样才能看懂验光单上的数据。\n\n';
+    body+='2️⃣ 怎么判断\n';
+    body+='拿到验光单后，重点看这几个数据就够了。\n\n';
+    body+='3️⃣ 常见误区\n';
+    body+='很多人以为xxx，其实不是这样的。\n\n';
+    body+='4️⃣ 实用建议\n';
+    body+='建议大家配镜前确认这些信息，避免踩坑。\n\n';
+    body+='---\n\n';
+  }else if(tone==='避坑提醒'){
+    body='🚨 '+topic.title+'？你可能也踩过这个坑\n\n';
+    body+='作为一个从业多年的验光师，我见过太多人因为这个问题多花了冤枉钱。\n\n';
+    body+='❌ 常见误区\n';
+    body+='很多人以为xxx，但其实不是这样的。\n\n';
+    body+='✅ 正确做法\n';
+    body+='建议大家按以下步骤来：\n';
+    body+='1. 先确认xxx\n';
+    body+='2. 再看xxx\n';
+    body+='3. 最后确认xxx\n\n';
+    body+='💡 小贴士\n';
+    body+='记住这几点，配镜再也不怕踩坑！\n\n';
+    body+='---\n\n';
+  }else if(tone==='案例分享'){
+    body='📖 真实案例分享\n\n';
+    body+='今天遇到一个典型案例，跟大家分享一下。\n\n';
+    body+='👤 用户情况\n';
+    body+='一位'+audience+'来配镜，验光单上显示xxx。\n\n';
+    body+='🔍 分析过程\n';
+    body+='根据验光数据，我发现xxx。\n\n';
+    body+='💡 解决方案\n';
+    body+='最终建议xxx。\n\n';
+    body+='📌 总结\n';
+    body+=topic.title.replace(/？/,'')+'，关键在于xxx。\n\n';
+    body+='---\n\n';
+  }else{
+    body='✨ '+topic.title+'\n\n';
+    body+='大家好，今天来聊聊这个话题。\n\n';
+    body+='---\n\n';
+    body+='📌 知识点\n';
+    body+='关于这个问题，有几个关键点需要了解：\n\n';
+    body+='1. xxx\n';
+    body+='2. xxx\n';
+    body+='3. xxx\n\n';
+    body+='---\n\n';
+  }
+
+  // 篇幅调整
+  if(len==='短篇'){
+    body+='👆 以上就是今天的分享，觉得有用记得收藏～\n\n';
+  }else if(len==='详细'){
+    body+='📋 深入解析\n';
+    body+='为了让大家更全面地了解这个问题，再补充几点：\n\n';
+    body+='🔸 情况A：xxx\n';
+    body+='🔸 情况B：xxx\n';
+    body+='🔸 情况C：xxx\n\n';
+    body+='🔸 总结对比\n';
+    body+='不同情况的处理方式各有不同，关键是要根据个人情况来判断。\n\n';
+    body+='👆 以上就是今天的详细分享，如果觉得有帮助，记得点赞收藏～\n\n';
+  }else{
+    body+='👆 以上就是今天的分享，觉得有用记得收藏～\n\n';
+  }
+
+  // 互动引导
+  var interactions=[
+    '💬 你们遇到过类似的问题吗？评论区聊聊～',
+    '📌 觉得有用就收藏起来，下次配镜用得上！',
+    '❓ 还有什么配镜问题想了解的？评论区告诉我！',
+    '👍 点赞+收藏，让更多人看到这篇干货！',
+    '🔖 关注我，每天分享配镜实用知识～',
+  ];
+
+  // 标签
+  var tags=['#配镜','#验光','#视光','#眼镜','#'+cat.replace(/与/,'')];
+  if(audience==='家长')tags.push('#儿童近视','#家长必看');
+  if(audience==='高度近视人群')tags.push('#高度近视');
+  if(audience==='学生')tags.push('#学生党');
+  if(audience==='中老年人')tags.push('#老花镜');
+  tags.push('#小红书成长笔记','#知识分享');
+
+  // 轮播图
+  var carousel=[
+    {title:'封面',content:coverCopy[0]+'\n\n'+mainTitle},
+    {title:'痛点',content:'你是不是也遇到过这种困扰？\n\n'+topic.title.replace(/？/,'，')+'很多人都有这个疑问。'},
+    {title:'知识一',content:'📌 核心概念\n\n先了解基础定义，才能正确理解验光单上的数据。'},
+    {title:'知识二',content:'📌 实操方法\n\n拿到验光单后，按这个顺序看就清楚了。'},
+    {title:'常见误区',content:'❌ 误区提醒\n\n很多人以为xxx，其实不是这样的。'},
+    {title:'正确做法',content:'✅ 正确步骤\n\n1. 先确认xxx\n2. 再看xxx\n3. 最后确认xxx'},
+  ];
+  if(len==='详细'){
+    carousel.push({title:'深入分析',content:'📋 深入解析\n\n不同情况下需要不同的处理方式。'});
+    carousel.push({title:'总结',content:'📌 总结\n\n记住这几个关键点，配镜再也不怕踩坑！'});
+  }else{
+    carousel.push({title:'总结',content:'📌 总结\n\n记住这几个关键点，配镜再也不怕踩坑！'});
+  }
+
+  // 合规检查
+  var fullText=mainTitle+'\n'+body+tags.join(' ');
+  var risks=checkCompliance(fullText);
+  var complianceResult=risks.length===0?'pass':(risks.length>2?'danger':'warn');
+  if(risks.length===0)body+=DISCLAIMER;
+
+  // 判断是否涉及儿童/眼病，添加免责声明
+  if(audience==='家长'||cat==='配镜避坑'){
+    var hasDisclaimer=body.indexOf('免责声明')>=0||body.indexOf('本文仅作')>=0;
+    if(!hasDisclaimer&&risks.length===0){
+      body+='\n\n⚠️ 免责声明：本文内容仅供参考学习，不构成医疗建议。儿童视力问题请到正规医疗机构就诊，具体治疗方案请遵医嘱。';
+    }
+  }
+
+  return{
+    id:uid(),
+    topicId:topic.id||null,
+    titleOptions:titleTpls,
+    mainTitle:mainTitle,
+    coverCopy:coverCopy,
+    body:body,
+    interactionCopy:interactions[Math.floor(Math.random()*interactions.length)],
+    hashtags:tags,
+    carouselPages:carousel,
+    category:cat,
+    audience:audience,
+    format:format,
+    goal:goal,
+    tone:tone,
+    length:len,
+    status:'草稿',
+    complianceResult:complianceResult,
+    complianceRisks:risks,
+    createdAt:Date.now(),
+    updatedAt:Date.now(),
+    publishedAt:null,
+  };
+}
+
+function renderGenResult(c){
+  var el=document.getElementById('genResult');
+  var h='<div class="card" style="margin-top:14px"><h3>📝 生成结果</h3>';
+
+  h+=complianceBadge(c.complianceRisks||[]);
+
+  // 标题备选
+  h+='<div class="gen-section"><h4>📌 标题备选（点击复制）</h4>';
+  (c.titleOptions||[]).forEach(function(t,i){
+    h+='<div style="padding:6px 0;border-bottom:1px solid var(--line);cursor:pointer" onclick="copyText(\''+esc(t).replace(/'/g,"\\'")+'\')">'+(i+1)+'. '+esc(t)+' <span style="color:var(--sub);font-size:11px">点击复制</span></div>';
+  });
+  h+='</div>';
+
+  // 封面文案
+  h+='<div class="gen-section"><h4>🎨 封面短文案（点击复制）</h4>';
+  (c.coverCopy||[]).forEach(function(t,i){
+    h+='<div style="padding:6px 0;border-bottom:1px solid var(--line);cursor:pointer" onclick="copyText(\''+esc(t).replace(/'/g,"\\'")+'\')">'+(i+1)+'. '+esc(t)+' <span style="color:var(--sub);font-size:11px">点击复制</span></div>';
+  });
+  h+='</div>';
+
+  // 正文
+  h+='<div class="gen-section"><h4>📄 正文</h4><button class="btn btn-s btn-sm copy-btn" data-copy="body" onclick="copyBodyText(this)">📋 复制正文</button><pre id="genBody">'+esc(c.body)+'</pre></div>';
+
+  // 互动引导
+  h+='<div class="gen-section"><h4>💬 互动引导</h4><div style="cursor:pointer" onclick="copyText(this.textContent)">'+esc(c.interactionCopy)+' <span style="color:var(--sub);font-size:11px">点击复制</span></div></div>';
+
+  // 标签
+  h+='<div class="gen-section"><h4>#️⃣ 话题标签（点击复制）</h4><div style="cursor:pointer" onclick="copyText(this.textContent)">'+esc((c.hashtags||[]).join(' '))+' <span style="color:var(--sub);font-size:11px">点击复制</span></div></div>';
+
+  // 轮播图
+  h+='<div class="gen-section"><h4>🖼️ 轮播图分页（'+(c.carouselPages||[]).length+'页，点击复制）</h4>';
+  (c.carouselPages||[]).forEach(function(p,i){
+    h+='<div class="carousel-page"><div class="pg-num">第'+(i+1)+'页 · '+esc(p.title)+'</div><div style="white-space:pre-wrap;font-size:13px;line-height:1.6;cursor:pointer" onclick="copyText(this.textContent)">'+esc(p.content)+' <span style="color:var(--sub);font-size:11px">点击复制</span></div></div>';
+  });
+  h+='</div>';
+
+  // 操作按钮
+  h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">';
+  h+='<button class="btn btn-p" onclick="copyFullContent(\''+c.id+'\')">📋 复制全文</button>';
+  h+='<button class="btn btn-s" onclick="copyText(\''+esc(c.mainTitle).replace(/'/g,"\\'")+'\')">📋 复制标题</button>';
+  h+='<div class="gen-section"><h4>📄 正文</h4><button class="btn btn-s btn-sm copy-btn" data-copy="body" onclick="copyBodyText(this)">📋 复制正文</button><pre id="genBody">'+esc(c.body)+'</pre></div>';
+  h+='<button class="btn btn-o" onclick="editContent(\''+c.id+'\')">✏️ 编辑</button>';
+  h+='<button class="btn btn-s" onclick="addToPlan(\''+c.id+'\')">📅 加入发布计划</button>';
+  h+='<button class="btn btn-a" onclick="markPublished(\''+c.id+'\')">✅ 标记已发布</button>';
+  h+='</div>';
+
+  h+='</div>';
+  el.innerHTML=h;
+  el.scrollIntoView({behavior:'smooth'});
+}
+
+
+function copyBodyText(cid){var c=contents.find(function(x){return x.id===cid;});if(c)copyText(c.body);}
+function copyFullContent(cid){
+  var c=contents.find(function(x){return x.id===cid;});
+  if(!c)return;
+  var txt=(c.mainTitle||'')+'\n\n'+(c.body||'')+'\n\n'+(c.hashtags||[]).join(' ');
+  copyText(txt);
+}
+
+function editContent(cid){
+  var c=contents.find(function(x){return x.id===cid;});
+  if(!c)return;
+  currentEditId=cid;
+  var h='<h3>✏️ 编辑内容</h3>';
+  h+='<div class="form-row"><label>标题</label><input id="editTitle" value="'+esc(c.mainTitle)+'"></div>';
+  h+='<div class="form-row"><label>封面文案（用换行分隔）</label><textarea id="editCover">'+esc((c.coverCopy||[]).join('\n'))+'</textarea></div>';
+  h+='<div class="form-row"><label>正文</label><textarea id="editBody" style="min-height:200px">'+esc(c.body)+'</textarea></div>';
+  h+='<div class="form-row"><label>互动引导</label><input id="editInteraction" value="'+esc(c.interactionCopy)+'"></div>';
+  h+='<div class="form-row"><label>标签（空格分隔）</label><input id="editTags" value="'+esc((c.hashtags||[]).join(' '))+'"></div>';
+  h+='<div class="form-row"><label>状态</label><select id="editStatus">';
+  STATUSES.forEach(function(s){h+='<option value="'+s+'"'+(c.status===s?' selected':'')+'>'+s+'</option>';});
+  h+='</select></div>';
+  h+='<div style="display:flex;gap:8px;margin-top:14px">';
+  h+='<button class="btn btn-p" onclick="saveEdit()">💾 保存</button>';
+  h+='<button class="btn btn-s" onclick="closeModal()">取消</button>';
+  h+='</div>';
+  openModal(h);
+}
+
+function saveEdit(){
+  var c=contents.find(function(x){return x.id===currentEditId;});
+  if(!c)return;
+  c.mainTitle=document.getElementById('editTitle').value;
+  c.coverCopy=document.getElementById('editCover').value.split('\n').filter(function(s){return s.trim();});
+  c.body=document.getElementById('editBody').value;
+  c.interactionCopy=document.getElementById('editInteraction').value;
+  c.hashtags=document.getElementById('editTags').value.split(' ').filter(function(s){return s.trim();});
+  c.status=document.getElementById('editStatus').value;
+  if(c.status==='已发布'&&!c.publishedAt)c.publishedAt=Date.now();
+  c.updatedAt=Date.now();
+  saveAll();closeModal();toast('已保存');renderPage(currentPage);
+}
+
+function markPublished(cid){
+  var c=contents.find(function(x){return x.id===cid;});
+  if(!c)return;
+  c.status='已发布';c.publishedAt=Date.now();c.updatedAt=Date.now();
+  saveAll();toast('已标记为已发布');
+  renderPage(currentPage);
+}
+
+// ═══════════════════════════════════════════════════════
+// 内容库
+// ═══════════════════════════════════════════════════════
+function renderLibrary(){
+  var el=$('page-library');
+  var h='<h2 style="margin-bottom:14px">📚 内容库 <span style="font-size:13px;color:var(--sub)">('+contents.length+'条)</span></h2>';
+
+  h+='<div class="card"><div class="filter-row">';
+  h+='<select onchange="libFilter.status=this.value;renderLibrary()"><option value="">全部状态</option>';
+  STATUSES.forEach(function(s){h+='<option value="'+s+'"'+(libFilter.status===s?' selected':'')+'>'+(STATUS_ICONS[s]||'')+' '+s+'</option>';});
+  h+='</select>';
+  h+='<select onchange="libFilter.cat=this.value;renderLibrary()"><option value="">全部方向</option>';
+  CATS.forEach(function(c){h+='<option value="'+c+'"'+(libFilter.cat===c?' selected':'')+'>'+c+'</option>';});
+  h+='</select>';
+  h+='<input placeholder="搜索标题…" oninput="libFilter.search=this.value;renderLibrary()" value="'+esc(libFilter.search)+'" style="flex:1;padding:6px 10px;border:1px solid var(--line);border-radius:8px;font-size:12px">';
+  h+='</div></div>';
+
+  var filtered=contents.filter(function(c){
+    if(libFilter.status&&c.status!==libFilter.status)return false;
+    if(libFilter.cat&&c.category!==libFilter.cat)return false;
+    if(libFilter.search&&(c.mainTitle||'').indexOf(libFilter.search)<0)return false;
+    return true;
+  }).reverse();
+
+  if(!filtered.length){
+    h+='<div class="card empty-msg">暂无内容，去创作吧！</div>';
+  }
+
+  filtered.forEach(function(c){
+    h+='<div class="card" style="cursor:pointer" onclick="viewContent(\''+c.id+'\')">';
+    h+='<div style="display:flex;justify-content:space-between;align-items:start">';
+    h+='<div><div style="font-size:14px;font-weight:600">'+esc(c.mainTitle||'(无标题)')+'</div>';
+    h+='<div style="font-size:12px;color:var(--sub);margin-top:4px">'+(STATUS_ICONS[c.status]||'')+' '+c.status+' · '+esc(c.category||'')+' · '+fmtDate(c.createdAt)+'</div>';
+    if(c.complianceResult==='danger')h+='<span class="tag danger" style="margin-top:4px">⚠️ 合规风险</span>';
+    if(c.complianceResult==='warn')h+='<span class="tag warn" style="margin-top:4px">⚠️ 有风险表达</span>';
+    h+='</div>';
+    h+='<div style="display:flex;gap:4px">';
+    h+='<button class="btn btn-s btn-sm" onclick="event.stopPropagation();copyFullContent(\''+c.id+'\')">📋</button>';
+    h+='<button class="btn btn-s btn-sm" onclick="event.stopPropagation();duplicateAsTopic(\''+c.id+'\')">💡</button>';
+    h+='<button class="btn btn-s btn-sm" onclick="event.stopPropagation();deleteContent(\''+c.id+'\')">🗑️</button>';
+    h+='</div></div></div>';
+  });
+
+  el.innerHTML=h;
+}
+
+function viewContent(cid){
+  var c=contents.find(function(x){return x.id===cid;});
+  if(!c)return;
+  var h='<h3>'+esc(c.mainTitle||'(无标题)')+'</h3>';
+  h+='<div style="margin-bottom:8px">'+(STATUS_ICONS[c.status]||'')+' '+c.status+' · '+esc(c.category||'')+' · '+fmtDate(c.createdAt);
+  if(c.complianceResult)h+=' · 合规：'+(c.complianceResult==='pass'?'✅ 通过':c.complianceResult==='warn'?'⚠️ 有风险':'🔴 高风险');
+  h+='</div>';
+
+  h+='<div class="gen-section"><h4>📄 正文</h4><pre style="white-space:pre-wrap;font-size:13px;line-height:1.7">'+esc(c.body)+'</pre></div>';
+  h+='<div class="gen-section"><h4>#️⃣ 标签</h4><div>'+esc((c.hashtags||[]).join(' '))+'</div></div>';
+
+  h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">';
+  h+='<button class="btn btn-p btn-sm" onclick="copyFullContent(\''+c.id+'\');closeModal()">📋 复制全文</button>';
+  h+='<button class="btn btn-o btn-sm" onclick="editContent(\''+c.id+'\');closeModal()">✏️ 编辑</button>';
+  h+='<button class="btn btn-s btn-sm" onclick="addToPlan(\''+c.id+'\');closeModal()">📅 加入发布计划</button>';
+  h+='<button class="btn btn-a btn-sm" onclick="markPublished(\''+c.id+'\');closeModal()">✅ 已发布</button>';
+  h+='</div>';
+
+  h+='<div style="margin-top:12px">';
+  h+='<label style="font-size:12px;color:var(--sub);display:block;margin-bottom:4px">更改状态：</label>';
+  h+='<div style="display:flex;gap:6px;flex-wrap:wrap">';
+  STATUSES.forEach(function(s){
+    h+='<button class="btn btn-sm '+(c.status===s?'btn-p':'btn-s')+'" onclick="changeStatus(\''+c.id+'\',\''+s+'\');closeModal()">'+s+'</button>';
+  });
+  h+='</div></div>';
+
+  openModal(h);
+}
+
+function changeStatus(cid,newStatus){
+  var c=contents.find(function(x){return x.id===cid;});
+  if(c){c.status=newStatus;c.updatedAt=Date.now();if(newStatus==='已发布'&&!c.publishedAt)c.publishedAt=Date.now();saveAll();renderLibrary();toast('状态已更新为 '+newStatus);}
+}
+
+function duplicateAsTopic(cid){
+  var c=contents.find(function(x){return x.id===cid;});
+  if(!c)return;
+  topics.push({
+    id:uid(),title:(c.mainTitle||'').slice(0,30),cat:c.category||'个人内容',type:'互动型',
+    audience:c.audience||'普通成人',reason:'从内容库转化',format:c.format||'单图文',
+    priority:'普通',status:'灵感',source:'内容转化',favorite:false,
+    createdAt:Date.now(),usedAt:null
+  });
+  saveAll();toast('已转为新选题');
+}
+
+function deleteContent(cid){
+  if(!confirm('确定删除？'))return;
+  contents=contents.filter(function(c){return c.id!==cid;});
+  saveAll();renderLibrary();toast('已删除');
+}
+
+// ═══════════════════════════════════════════════════════
+// 发布计划
+// ═══════════════════════════════════════════════════════
+var planMonth=new Date().getMonth();
+var planYear=new Date().getFullYear();
+var planView='calendar';
+
+function renderPlan(){
+  var el=$('page-plan');
+  var h='<h2 style="margin-bottom:14px">📅 发布计划</h2>';
+
+  h+='<div style="display:flex;gap:8px;margin-bottom:12px;align-items:center;flex-wrap:wrap">';
+  h+='<button class="btn btn-p btn-sm" onclick="addPlan()">＋ 添加计划</button>';
+  h+='<button class="btn btn-s btn-sm" onclick="planView=\'calendar\';renderPlan()">📅 日历</button>';
+  h+='<button class="btn btn-s btn-sm" onclick="planView=\'list\';renderPlan()">📋 列表</button>';
+  h+='<button class="btn btn-s btn-sm" onclick="planYear--;renderPlan()">◀</button>';
+  h+='<span style="font-size:14px;font-weight:600;padding:0 8px">'+planYear+'年'+(planMonth+1)+'月</span>';
+  h+='<button class="btn btn-s btn-sm" onclick="planYear++;renderPlan()">▶</button>';
+  h+='</div>';
+
+  // 节奏建议
+  var weekPlans=plans.filter(function(p){
+    var d=new Date(p.date);var now=new Date();
+    var diff=(now-d)/(7*24*60*60*1000);
+    return diff>=-1&&diff<=0;
+  }).length;
+  h+='<div class="card"><div style="display:flex;justify-content:space-between;align-items:center">';
+  h+='<span style="font-size:13px">📊 本周已计划 '+weekPlans+' 篇（建议 3-5 篇/周）</span>';
+  h+='<span class="tag '+(weekPlans>=3?'':'warn')+'">'+(weekPlans>=3?'✅ 达标':'⚠️ 不足')+'</span>';
+  h+='</div></div>';
+
+  if(planView==='calendar'){
+    h+=renderCalendar();
+  }else{
+    h+=renderPlanList();
+  }
+
+  el.innerHTML=h;
+}
+
+function renderCalendar(){
+  var h='<div class="card"><div class="cal-grid">';
+  var heads=['日','一','二','三','四','五','六'];
+  heads.forEach(function(d){h+='<div class="head">'+d+'</div>';});
+  var firstDay=new Date(planYear,planMonth,1).getDay();
+  var daysInMonth=new Date(planYear,planMonth+1,0).getDate();
+  for(var i=0;i<firstDay;i++)h+='<div></div>';
+  for(var d=1;d<=daysInMonth;d++){
+    var ds=planYear+'-'+('0'+(planMonth+1)).slice(-2)+'-'+('0'+d).slice(-2);
+    var dayPlans=plans.filter(function(p){return p.date===ds;});
+    var hasPlan=dayPlans.length>0;
+    var isToday=ds===today();
+    h+='<div class="day'+(hasPlan?' has-plan':'')+(isToday?' today':'')+'" onclick="viewDayPlan(\''+ds+'\')">';
+    h+='<div style="font-size:11px">'+d+'</div>';
+    if(hasPlan){
+      dayPlans.slice(0,2).forEach(function(p){
+        h+='<div style="font-size:9px;background:var(--primary);color:#fff;border-radius:4px;padding:1px 4px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(p.title.slice(0,6))+'</div>';
+      });
+      if(dayPlans.length>2)h+='<div style="font-size:9px;color:var(--sub)">+'+(dayPlans.length-2)+'</div>';
+    }
+    h+='</div>';
+  }
+  h+='</div></div>';
+  return h;
+}
+
+function renderPlanList(){
+  var sorted=plans.slice().sort(function(a,b){return (a.date+a.time).localeCompare(b.date+b.time);});
+  var h='<div class="card">';
+  if(!sorted.length){h+='<div class="empty-msg">暂无发布计划</div>';}
+  sorted.forEach(function(p){
+    var isPast=p.date<today();
+    h+='<div class="plan-item">';
+    h+='<div><div style="font-size:13px;font-weight:600">'+esc(p.title)+'</div>';
+    h+='<div style="font-size:12px;color:var(--sub)">'+esc(p.date)+' '+esc(p.time||'全天')+' · '+esc(p.platform||'小红书')+' · '+(STATUS_ICONS[p.status]||'')+p.status+'</div>';
+    if(p.note)h+='<div style="font-size:11px;color:var(--sub)">'+esc(p.note)+'</div>';
+    h+='</div>';
+    h+='<div style="display:flex;gap:4px">';
+    if(p.status!=='已发布')h+='<button class="btn btn-a btn-sm" onclick="markPlanPublished(\''+p.id+'\')">✅ 发布</button>';
+    h+='<button class="btn btn-s btn-sm" onclick="deletePlan(\''+p.id+'\')">🗑️</button>';
+    h+='</div></div>';
+  });
+  h+='</div>';
+  return h;
+}
+
+function viewDayPlan(ds){
+  var dayPlans=plans.filter(function(p){return p.date===ds;});
+  var h='<h3>📅 '+ds+' 发布计划</h3>';
+  if(dayPlans.length){
+    dayPlans.forEach(function(p){
+      h+='<div style="padding:8px 0;border-bottom:1px solid var(--line)">';
+      h+='<div style="font-size:13px;font-weight:600">'+esc(p.title)+'</div>';
+      h+='<div style="font-size:12px;color:var(--sub)">'+esc(p.time||'全天')+' · '+esc(p.platform||'小红书')+' · '+(STATUS_ICONS[p.status]||'')+p.status+'</div>';
+      if(p.note)h+='<div style="font-size:11px;color:var(--sub)">'+esc(p.note)+'</div>';
+      h+='</div>';
+    });
+  }else{
+    h+='<p class="empty-msg">当天无计划</p>';
+  }
+  h+='<button class="btn btn-p btn-sm" onclick="addPlanForDate(\''+ds+'\');closeModal()" style="margin-top:10px">＋ 添加计划</button>';
+  openModal(h);
+}
+
+function addPlan(){
+  var h='<h3>📅 添加发布计划</h3>';
+  h+='<div class="form-row"><label>日期</label><input type="date" id="planDate" value="'+today()+'"></div>';
+  h+='<div class="form-row"><label>时间</label><input type="time" id="planTime" value="12:00"></div>';
+  h+='<div class="form-row"><label>标题</label><input id="planTitle" placeholder="内容标题"></div>';
+  h+='<div class="form-row"><label>方向</label><select id="planCat">';
+  CATS.forEach(function(c){h+='<option value="'+c+'">'+c+'</option>';});
+  h+='</select></div>';
+  h+='<div class="form-row"><label>平台</label><select id="planPlatform"><option>小红书</option><option>抖音</option><option>微信</option><option>微博</option></select></div>';
+  h+='<div class="form-row"><label>状态</label><select id="planStatus">';
+  ['待发布','已发布','已取消'].forEach(function(s){h+='<option value="'+s+'">'+s+'</option>';});
+  h+='</select></div>';
+  h+='<div class="form-row"><label>备注</label><textarea id="planNote" rows="2"></textarea></div>';
+  h+='<div style="display:flex;gap:8px;margin-top:14px">';
+  h+='<button class="btn btn-p" onclick="savePlan()">保存</button>';
+  h+='<button class="btn btn-s" onclick="closeModal()">取消</button>';
+  h+='</div>';
+  openModal(h);
+}
+
+function addPlanForDate(ds){
+  var h='<h3>📅 添加发布计划 - '+ds+'</h3>';
+  h+='<div class="form-row"><label>日期</label><input type="date" id="planDate" value="'+ds+'"></div>';
+  h+='<div class="form-row"><label>时间</label><input type="time" id="planTime" value="12:00"></div>';
+  h+='<div class="form-row"><label>标题</label><input id="planTitle" placeholder="内容标题"></div>';
+  h+='<div class="form-row"><label>方向</label><select id="planCat">';
+  CATS.forEach(function(c){h+='<option value="'+c+'">'+c+'</option>';});
+  h+='</select></div>';
+  h+='<div class="form-row"><label>平台</label><select id="planPlatform"><option>小红书</option><option>抖音</option><option>微信</option><option>微博</option></select></div>';
+  h+='<div class="form-row"><label>备注</label><textarea id="planNote" rows="2"></textarea></div>';
+  h+='<div style="display:flex;gap:8px;margin-top:14px">';
+  h+='<button class="btn btn-p" onclick="savePlan()">保存</button>';
+  h+='<button class="btn btn-s" onclick="closeModal()">取消</button>';
+  h+='</div>';
+  openModal(h);
+}
+
+function savePlan(){
+  plans.push({
+    id:uid(),contentId:null,
+    title:document.getElementById('planTitle').value.trim()||'未命名',
+    date:document.getElementById('planDate').value,
+    time:document.getElementById('planTime').value,
+    category:document.getElementById('planCat').value,
+    status:document.getElementById('planStatus').value,
+    platform:document.getElementById('planPlatform').value,
+    note:document.getElementById('planNote').value
+  });
+  saveAll();closeModal();renderPlan();toast('计划已添加');
+}
+
+function addToPlan(cid){
+  var c=contents.find(function(x){return x.id===cid;});
+  if(!c)return;
+  var h='<h3>📅 加入发布计划</h3>';
+  h+='<div class="form-row"><label>日期</label><input type="date" id="planDate" value="'+today()+'"></div>';
+  h+='<div class="form-row"><label>时间</label><input type="time" id="planTime" value="12:00"></div>';
+  h+='<div class="form-row"><label>标题</label><input id="planTitle" value="'+esc(c.mainTitle||'')+'"></div>';
+  h+='<div class="form-row"><label>备注</label><textarea id="planNote"></textarea></div>';
+  h+='<div style="display:flex;gap:8px;margin-top:14px">';
+  h+='<button class="btn btn-p" onclick="savePlanFromContent(\''+cid+'\')">保存</button>';
+  h+='<button class="btn btn-s" onclick="closeModal()">取消</button>';
+  h+='</div>';
+  openModal(h);
+}
+
+function savePlanFromContent(cid){
+  var c=contents.find(function(x){return x.id===cid;});
+  if(c)c.status='待发布';
+  plans.push({
+    id:uid(),contentId:cid,
+    title:document.getElementById('planTitle').value.trim()||c.mainTitle||'未命名',
+    date:document.getElementById('planDate').value,
+    time:document.getElementById('planTime').value,
+    category:c?c.category:'',status:'待发布',platform:'小红书',
+    note:document.getElementById('planNote').value
+  });
+  saveAll();closeModal();toast('已加入发布计划');
+  renderPage(currentPage);
+}
+
+function markPlanPublished(pid){
+  var p=plans.find(function(x){return x.id===pid;});
+  if(p){p.status='已发布';}
+  if(p&&p.contentId){
+    var c=contents.find(function(x){return x.id===p.contentId;});
+    if(c){c.status='已发布';c.publishedAt=Date.now();}
+  }
+  saveAll();renderPlan();toast('已标记发布');
+}
+
+function deletePlan(pid){
+  if(!confirm('确定删除？'))return;
+  plans=plans.filter(function(p){return p.id!==pid;});
+  saveAll();renderPlan();toast('已删除');
+}
+
+// ═══════════════════════════════════════════════════════
+// 内容复盘
+// ═══════════════════════════════════════════════════════
+function renderReview(){
+  var el=$('page-review');
+  var h='<h2 style="margin-bottom:14px">📊 内容复盘</h2>';
+
+  var unpublished=contents.filter(function(c){return c.status==='已发布'||c.status==='待复盘';});
+  h+='<div class="card"><h3>📝 填写复盘数据</h3>';
+  if(unpublished.length){
+    h+='<div class="form-row"><label>选择内容</label><select id="reviewContent">';
+    unpublished.forEach(function(c){h+='<option value="'+c.id+'">'+esc(c.mainTitle||'未命名')+'</option>';});
+    h+='</select></div>';
+    h+='<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">';
+    h+='<div class="form-row"><label>👁️ 阅读量</label><input type="number" id="rvViews" value="0"></div>';
+    h+='<div class="form-row"><label>❤️ 点赞</label><input type="number" id="rvLikes" value="0"></div>';
+    h+='<div class="form-row"><label>⭐ 收藏</label><input type="number" id="rvFavs" value="0"></div>';
+    h+='<div class="form-row"><label>💬 评论</label><input type="number" id="rvComments" value="0"></div>';
+    h+='<div class="form-row"><label>🔄 分享</label><input type="number" id="rvShares" value="0"></div>';
+    h+='<div class="form-row"><label>💌 私信</label><input type="number" id="rvMsgs" value="0"></div>';
+    h+='<div class="form-row"><label>📞 咨询</label><input type="number" id="rvConsults" value="0"></div>';
+    h+='</div>';
+    h+='<button class="btn btn-p" onclick="saveReview()" style="width:100%">保存复盘</button>';
+  }else{
+    h+='<p class="empty-msg">暂无待复盘内容</p>';
+  }
+  h+='</div>';
+
+  h+='<div class="card"><h3>📈 复盘记录</h3>';
+  if(reviews.length){
+    reviews.slice().reverse().forEach(function(r){
+      var c=contents.find(function(x){return x.id===r.contentId;});
+      var views=r.views||1;
+      var lr=((r.likes||0)/views*100).toFixed(1);
+      var fr=((r.favorites||0)/views*100).toFixed(1);
+      var cr=((r.comments||0)/views*100).toFixed(1);
+      var sr=((r.shares||0)/views*100).toFixed(1);
+      var ir=(((r.likes||0)+(r.comments||0)+(r.favorites||0)+(r.shares||0))/views*100).toFixed(1);
+
+      h+='<div style="padding:10px 0;border-bottom:1px solid var(--line)">';
+      h+='<div style="font-size:13px;font-weight:600">'+esc(c?c.mainTitle:'已删除内容')+'</div>';
+      h+='<div style="font-size:12px;color:var(--sub);margin-top:4px">👁️ '+r.views+' · ❤️ '+r.likes+' · ⭐ '+r.favorites+' · 💬 '+r.comments+' · 🔄 '+r.shares+'</div>';
+      h+='<div style="font-size:12px;color:var(--sub)">点赞率'+lr+'% · 收藏率'+fr+'% · 评论率'+cr+'% · 分享率'+sr+'% · 互动率'+ir+'%</div>';
+
+      var advice='';
+      if(parseFloat(fr)>5)advice='💡 收藏率高（>5%），适合继续做实用/清单/教程类内容。';
+      else if(parseFloat(cr)>3)advice='💡 评论率高（>3%），适合继续做问答和互动内容。';
+      else if(views>1000&&parseFloat(fr)<1)advice='💡 阅读高但收藏低，标题有吸引力，但实用价值可能不足。';
+      else if(views<500&&parseFloat(fr)>3)advice='💡 阅读低但收藏率高，内容价值好，需要优化标题和封面。';
+      else if(parseFloat(sr)>2)advice='💡 分享率高（>2%），内容有传播价值，可多做此类内容。';
+      if(advice)h+='<div style="font-size:12px;color:var(--primary-dark);margin-top:4px">'+advice+'</div>';
+      h+='</div>';
+    });
+  }else{
+    h+='<p class="empty-msg">暂无复盘记录</p>';
+  }
+  h+='</div>';
+
+  el.innerHTML=h;
+}
+
+function saveReview(){
+  var cid=document.getElementById('reviewContent').value;
+  reviews.push({
+    id:uid(),contentId:cid,
+    views:parseInt(document.getElementById('rvViews').value)||0,
+    likes:parseInt(document.getElementById('rvLikes').value)||0,
+    favorites:parseInt(document.getElementById('rvFavs').value)||0,
+    comments:parseInt(document.getElementById('rvComments').value)||0,
+    shares:parseInt(document.getElementById('rvShares').value)||0,
+    messages:parseInt(document.getElementById('rvMsgs').value)||0,
+    consultations:parseInt(document.getElementById('rvConsults').value)||0,
+    createdAt:Date.now()
+  });
+  var c=contents.find(function(x){return x.id===cid;});
+  if(c)c.status='已复盘';
+  saveAll();renderReview();toast('复盘数据已保存');
+}
+
+function goReviewFor(cid){
+  go('review');
+  setTimeout(function(){
+    var sel=document.getElementById('reviewContent');
+    if(sel){for(var i=0;i<sel.options.length;i++){if(sel.options[i].value===cid){sel.selectedIndex=i;break;}}}
+  },100);
+}
+
+// ═══════════════════════════════════════════════════════
+// 素材备忘
+// ═══════════════════════════════════════════════════════
+function renderMemo(){
+  var el=$('page-memo');
+  var h='<h2 style="margin-bottom:14px">📝 素材备忘 <span style="font-size:13px;color:var(--sub)">('+memos.length+'条)</span></h2>';
+
+  h+='<div class="card">';
+  h+='<div class="form-row"><label>内容</label><textarea id="memoContent" placeholder="记录用户问题、灵感、知识点、话术、案例素材…"></textarea></div>';
+  h+='<div style="display:flex;gap:8px;flex-wrap:wrap">';
+  h+='<select id="memoType" style="padding:6px;border:1px solid var(--line);border-radius:8px;font-size:12px"><option>用户问题</option><option>灵感</option><option>知识点</option><option>话术</option><option>案例素材</option></select>';
+  h+='<input id="memoTags" placeholder="标签，逗号分隔" style="flex:1;padding:6px 10px;border:1px solid var(--line);border-radius:8px;font-size:12px;min-width:120px">';
+  h+='<button class="btn btn-p btn-sm" onclick="saveMemo()">添加</button>';
+  h+='</div></div>';
+
+  memos.slice().reverse().forEach(function(m){
+    h+='<div class="card">';
+    h+='<div style="display:flex;justify-content:space-between;align-items:start">';
+    h+='<div><div style="font-size:13px">'+esc(m.content)+'</div>';
+    h+='<div style="font-size:11px;color:var(--sub);margin-top:4px">';
+    h+=esc(m.type)+' · '+fmtDate(m.createdAt);
+    if(m.tags)h+=' · 🏷️ '+esc(m.tags);
+    if(m.convertedTopicId)h+=' · ✅ 已转选题';
+    if(m.convertedContentId)h+=' · 📝 已进创作';
+    h+='</div></div>';
+    h+='<div style="display:flex;gap:4px;flex-shrink:0">';
+    if(!m.convertedTopicId){
+      h+='<button class="btn btn-s btn-sm" onclick="convertMemoToTopic(\''+m.id+'\')">💡 转选题</button>';
+    }
+    if(!m.convertedContentId){
+      h+='<button class="btn btn-s btn-sm" onclick="convertMemoToContent(\''+m.id+'\')">✍️ 创作</button>';
+    }
+    h+='<button class="btn btn-s btn-sm" onclick="deleteMemo(\''+m.id+'\')">🗑️</button>';
+    h+='</div></div></div>';
+  });
+
+  el.innerHTML=h;
+}
+
+function saveMemo(){
+  var content=document.getElementById('memoContent').value.trim();
+  if(!content){toast('请输入内容');return;}
+  memos.push({
+    id:uid(),content:content,type:document.getElementById('memoType').value,
+    tags:document.getElementById('memoTags').value,source:'手动添加',
+    createdAt:Date.now(),convertedTopicId:null,convertedContentId:null
+  });
+  saveAll();renderMemo();toast('已保存');
+}
+
+function convertMemoToTopic(mid){
+  var m=memos.find(function(x){return x.id===mid;});
+  if(!m)return;
+  topics.push({
+    id:uid(),title:m.content.slice(0,30),cat:'个人内容',type:'互动型',
+    audience:'普通成人',reason:'来自素材备忘',format:'单图文',
+    priority:'普通',status:'灵感',source:'素材转化',favorite:false,
+    createdAt:Date.now(),usedAt:null
+  });
+  m.convertedTopicId=topics[topics.length-1].id;
+  saveAll();renderMemo();toast('已转为选题');
+}
+
+function convertMemoToContent(mid){
+  var m=memos.find(function(x){return x.id===mid;});
+  if(!m)return;
+  go('create');
+  setTimeout(function(){
+    var ti=document.getElementById('createTitle');
+    if(ti)ti.value=m.content.slice(0,30);
+  },100);
+  m.convertedContentId='pending';
+  saveAll();
+}
+
+function deleteMemo(mid){
+  memos=memos.filter(function(m){return m.id!==mid;});
+  saveAll();renderMemo();toast('已删除');
+}
+
+// ═══════════════════════════════════════════════════════
+// 合规检查（独立页面）
+// ═══════════════════════════════════════════════════════
+function renderCompliance(){
+  var el=$('page-compliance');
+  var h='<h2 style="margin-bottom:14px">🛡️ 合规检查</h2>';
+
+  h+='<div class="card"><h3>检查文案合规性</h3>';
+  h+='<div class="form-row"><label>输入要检查的文案</label><textarea id="complianceInput" rows="6" placeholder="粘贴你的标题、正文或标签到这里…"></textarea></div>';
+  h+='<button class="btn btn-p" onclick="runComplianceCheck()" style="width:100%">🔍 开始检查</button>';
+  h+='</div>';
+
+  h+='<div id="complianceResultArea"></div>';
+
+  h+='<div class="card"><h3>⚠️ 高风险词列表</h3>';
+  h+='<div style="font-size:13px;color:var(--sub);margin-bottom:8px">以下词汇在小红书平台存在违规风险，建议避免使用：</div>';
+  RISK_WORDS.forEach(function(r){
+    h+='<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px">';
+    h+='<span style="color:var(--red);font-weight:600">「'+esc(r.word)+'」</span>';
+    h+='<span>→ '+esc(r.alt)+'</span>';
+    h+='</div>';
+  });
+  h+='</div>';
+
+  h+='<div class="card"><h3>📋 自动免责声明模板</h3>';
+  h+='<div style="font-size:13px;line-height:1.8">';
+  h+='<p style="margin-bottom:8px"><strong>通用免责声明：</strong></p>';
+  h+='<div style="background:var(--bg);padding:10px;border-radius:8px;cursor:pointer" onclick="copyText(this.textContent)">⚠️ 本文仅作视光知识分享和配镜信息参考，不能替代正规验光、医疗检查或专业面诊。如出现视力突然下降、眼痛、复视、闪光黑影等情况，请及时到正规医疗机构就诊。</div>';
+  h+='<p style="margin:8px 0"><strong>儿童/眼病相关内容额外声明：</strong></p>';
+  h+='<div style="background:var(--bg);padding:10px;border-radius:8px;cursor:pointer" onclick="copyText(this.textContent)">⚠️ 免责声明：本文内容仅供参考学习，不构成医疗建议。儿童视力问题请到正规医疗机构就诊，具体治疗方案请遵医嘱。</div>';
+  h+='</div></div>';
+
+  el.innerHTML=h;
+}
+
+function runComplianceCheck(){
+  var text=document.getElementById('complianceInput').value;
+  if(!text.trim()){toast('请输入要检查的文案');return;}
+  var risks=checkCompliance(text);
+  var area=document.getElementById('complianceResultArea');
+  var h='<div class="card">';
+  h+=complianceBadge(risks);
+  if(risks.length===0){
+    h+='<p style="margin-top:8px;font-size:13px;color:var(--sub)">文案未检测到高风险词汇，可以放心发布。但请注意小红书平台规则可能会变化。</p>';
+  }else{
+    h+='<p style="margin-top:8px;font-size:13px">共检测到 <strong>'+risks.length+'</strong> 处风险表达，建议修改后再发布。</p>';
+  }
+  h+='</div>';
+  area.innerHTML=h;
+}
+
+// ═══════════════════════════════════════════════════════
+// 弹窗
+// ═══════════════════════════════════════════════════════
+function openModal(html){$('modalContent').innerHTML=html;$('modalMask').classList.add('open');}
+function closeModal(){$('modalMask').classList.remove('open');}
+
+// ═══════════════════════════════════════════════════════
+// 数据导出导入
+// ═══════════════════════════════════════════════════════
+function exportData(){
+  var data={topics:topics,contents:contents,reviews:reviews,memos:memos,plans:plans,used:usedTopicIds,dismissed:dismissedTopics,exportedAt:Date.now()};
+  var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement('a');a.href=url;a.download='视光运营工作台_'+today()+'.json';a.click();
+  URL.revokeObjectURL(url);toast('数据已导出');
+}
+function importData(){
+  var input=document.createElement('input');input.type='file';input.accept='.json';
+  input.onchange=function(e){
+    var file=e.target.files[0];if(!file)return;
+    var reader=new FileReader();
+    reader.onload=function(ev){
+      try{
+        var data=JSON.parse(ev.target.result);
+        if(data.topics)topics=data.topics;
+        if(data.contents)contents=data.contents;
+        if(data.reviews)reviews=data.reviews;
+        if(data.memos)memos=data.memos;
+        if(data.plans)plans=data.plans;
+        if(data.used)usedTopicIds=data.used;
+        if(data.dismissed)dismissedTopics=data.dismissed;
+        saveAll();toast('数据已导入，刷新页面生效');location.reload();
+      }catch(e){toast('导入失败：文件格式错误');}
+    };
+    reader.readAsText(file);
+  };
+  input.click();
+}
+function clearData(){
+  if(!confirm('确定清空所有数据？此操作不可恢复！'))return;
+  topics=[];contents=[];reviews=[];memos=[];plans=[];usedTopicIds=[];dismissedTopics=[];
+  saveAll();toast('数据已清空');renderPage(currentPage);
+}
+
+// ─── 初始化 ───
+renderPage('today');
+</script>
+</body>
+</html>
