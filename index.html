@@ -145,6 +145,7 @@ body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;backgr
     <div class="bn-item" data-page="plan" onclick="go('plan')"><span class="ico">📅</span>计划</div>
     <div class="bn-item" data-page="review" onclick="go('review')"><span class="ico">📊</span>复盘</div>
     <div class="bn-item" data-page="memo" onclick="go('memo')"><span class="ico">📝</span>备忘</div>
+    <div class="bn-item" data-page="admin" id="adminBn" style="display:none" onclick="go('admin')"><span class="ico">⚙️</span>管理</div>
   </div>
 </nav>
 
@@ -411,7 +412,7 @@ function updateUserUI(){
   h+='<span style="font-size:13px">'+esc(currentUser)+'</span>';
   if(isAdmin())h+='<span class="admin-badge">管理员</span>';
   var adminNav=document.getElementById("adminNav");
-  if(adminNav)adminNav.style.display=isAdmin()?"flex":"none";
+  if(adminNav)adminNav.style.display=isAdmin()?"flex":"none";var adminBn=document.getElementById("adminBn");if(adminBn)adminBn.style.display=isAdmin()?"flex":"none";
   var adminNav=document.getElementById("adminNav");
   if(adminNav)adminNav.style.display=isAdmin()?"flex":"none";
   h+='<button class="btn btn-s btn-sm" onclick="doLogout()" style="margin-left:auto">退出</button>';
